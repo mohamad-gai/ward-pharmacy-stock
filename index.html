@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ward Stock" />
+  <title>Ward Pharmacy Stock</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath fill='%23ffffff' d='M28 16h8v12h12v8H36v12h-8V36H16v-8h12z'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok-bg: #dcfce7;
+      --ok-color: #166534;
+      --low-bg: #fef9c3;
+      --low-color: #854d0e;
+      --warn-bg: #ffedd5;
+      --warn-color: #9a3412;
+      --critical-bg: #fee2e2;
+      --critical-color: #991b1b;
+      --out-bg: #ffe4e6;
+      --out-color: #be123c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(78px + var(--host-badge-space, 0px) + env(safe-area-inset-bottom, 0px));
+    }
+    .hidden { display: none !important; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+    #offline-status { font-size: 0.75rem; opacity: 0.9; background: rgba(255,255,255,0.16); padding: 4px 8px; border-radius: 999px; }
+    main { max-width: 820px; margin: 0 auto; padding: 14px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-card { cursor: pointer; transition: transform 0.1s ease; }
+    .stat-card:active { transform: scale(0.99); }
+    .stat-label { font-size: 0.8rem; color: var(--muted); }
+    .stat-value { font-size: 1.6rem; font-weight: 800; margin-top: 4px; color: var(--primary-dark); }
+    .alert-banner {
+      background: var(--critical-bg);
+      color: var(--critical-color);
+      border: 1px solid #fca5a5;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row > .field { flex: 1 1 140px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-block { width: 100%; display: block; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .active-in { background: #15803d !important; color: #fff !important; }
+    .active-out { background: #b91c1c !important; color: #fff !important; }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .item-title { font-weight: 700; font-size: 0.95rem; }
+    .item-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-color); }
+    .badge-low { background: var(--low-bg); color: var(--low-color); }
+    .badge-critical { background: var(--critical-bg); color: var(--critical-color); }
+    .badge-out { background: var(--out-bg); color: var(--out-color); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .data-table th, .data-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: start; }
+    .data-table th { color: var(--muted); font-weight: 700; }
+    #scanner-video { width: 100%; max-height: 280px; border-radius: 10px; background: #000; object-fit: cover; }
+    #html5qr-reader { width: 100%; min-height: 220px; border-radius: 10px; overflow: hidden; background: #0f172a; }
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 25;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      /* Bottom padding respects the phone safe area (gesture bar). */
+      padding: 6px 4px calc(6px + var(--host-badge-space, 0px) + env(safe-area-inset-bottom, 0px));
+    }
+    .nav-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 6px 2px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-badge {
+      position: absolute;
+      top: 2px;
+      inset-inline-end: 18%;
+      background: #dc2626;
+      color: #fff;
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+    #toast {
+      position: fixed;
+      bottom: 74px;
+      left: 14px;
+      right: 14px;
+      max-width: 780px;
+      margin: 0 auto;
+      z-index: 40;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    }
+    #modal-backdrop, #pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    #pin-overlay { z-index: 60; background: #0f766e; }
+    .modal-card {
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow: auto;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+    @media print {
+      header, nav.bottom-nav, #toast, .no-print { display: none !important; }
+      body { background: #fff; padding-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="pin-overlay" class="hidden">
+    <div class="modal-card" style="max-width:360px; text-align:center;">
+      <h3 style="margin-top:0;" data-i18n="pinUnlockTitle">PIN Lock</h3>
+      <div class="field">
+        <input type="password" id="pin-unlock-input" inputmode="numeric" placeholder="****" />
+      </div>
+      <div id="pin-error" class="item-sub" style="color:#dc2626; margin-bottom:8px;"></div>
+      <button class="btn btn-block" id="btn-pin-unlock" data-i18n="unlock">Unlock</button>
+    </div>
+  </div>
+
+  <header>
+    <h1 data-i18n="appTitle">Ward Pharmacy Stock</h1>
+    <span id="offline-status">Online</span>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="screen-home" class="screen active">
+      <div id="home-alert-banner" class="alert-banner hidden">
+        <span id="home-alert-banner-text">Alerts</span>
+        <button class="btn btn-sm" id="btn-go-order-from-banner" data-i18n="viewOrder">Order</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="card stat-card" id="card-stat-order">
+          <div class="stat-label" data-i18n="itemsToOrder">Items to Order</div>
+          <div class="stat-value" id="stat-order-count">0</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-label" data-i18n="activeAlerts">Active Alerts</div>
+          <div class="stat-value" id="stat-alert-count">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <button class="btn active-in" style="flex:1;" id="btn-home-in" data-i18n="stockIn">Stock IN (+)</button>
+          <button class="btn active-out" style="flex:1;" id="btn-home-out" data-i18n="stockOut">Stock OUT (-)</button>
+          <button class="btn btn-outline" style="flex:1;" id="btn-home-import" data-i18n="importSheet">Import</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="alertsTitle">Stock Alerts</h3>
+        <div id="home-alerts-list"></div>
+      </div>
+    </section>
+
+    <!-- SCAN -->
+    <section id="screen-scan" class="screen">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn" style="flex:1;" id="mode-btn-in" data-i18n="stockIn">Stock IN (+)</button>
+          <button class="btn" style="flex:1;" id="mode-btn-out" data-i18n="stockOut">Stock OUT (-)</button>
+        </div>
+        <div id="scan-camera-card">
+          <video id="scanner-video" class="hidden" playsinline muted></video>
+          <div id="html5qr-reader"></div>
+          <button class="btn btn-secondary btn-block" style="margin-top:8px;" id="btn-toggle-camera" data-i18n="restartCamera">Restart Camera</button>
+        </div>
+        <div id="scan-confirm-card" class="hidden">
+          <div class="item-title" id="confirm-item-title"></div>
+          <div class="item-sub" id="confirm-item-sub" style="margin-bottom:10px;"></div>
+          <div class="row">
+            <div class="field">
+              <label data-i18n="unitType">Unit</label>
+              <select id="confirm-unit-type">
+                <option value="box" data-i18n="boxUnit">Box</option>
+                <option value="tablet" data-i18n="tabletUnit">Tablet</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="quantity">Quantity</label>
+              <input type="number" id="confirm-qty" min="1" value="1" />
+            </div>
+          </div>
+          <div id="confirm-in-extra" class="row hidden">
+            <div class="field">
+              <label data-i18n="expiry">Expiry</label>
+              <input type="date" id="confirm-expiry" />
+            </div>
+            <div class="field">
+              <label data-i18n="batch">Batch</label>
+              <input type="text" id="confirm-batch" />
+            </div>
+          </div>
+          <div class="item-sub" id="confirm-preview-stock" style="font-weight:700; margin-bottom:10px;"></div>
+          <div class="row">
+            <button class="btn btn-secondary" style="flex:1;" id="btn-confirm-cancel" data-i18n="cancel">Cancel</button>
+            <button class="btn" style="flex:2;" id="btn-confirm-save" data-i18n="confirm">Confirm</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field" style="margin-bottom:6px;">
+          <label data-i18n="manualSearch">Manual Search / Barcode</label>
+          <input type="search" id="scan-manual-search" placeholder="Search drug name or barcode..." />
+        </div>
+        <div id="scan-manual-results"></div>
+      </div>
+    </section>
+
+    <!-- STOCK -->
+    <section id="screen-stock" class="screen">
+      <div class="card">
+        <div class="row">
+          <input type="search" id="stock-search" style="flex:1;" placeholder="Search medication..." />
+          <button class="btn" id="btn-add-item" data-i18n="addItem">+ Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <div id="stock-list"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="historyTitle">Recent Transactions</h3>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <!-- ORDER -->
+    <section id="screen-order" class="screen">
+      <div class="card no-print">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; cursor:pointer;">
+            <input type="checkbox" id="order-show-all" style="width:auto;" />
+            <span data-i18n="showAllItems">Show all items</span>
+          </label>
+          <div class="row">
+            <button class="btn btn-sm btn-outline" id="btn-order-print" data-i18n="print">Print</button>
+            <button class="btn btn-sm btn-outline" id="btn-order-share" data-i18n="share">Share</button>
+            <button class="btn btn-sm" id="btn-order-csv">CSV</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="weeklyOrderTitle">Weekly Order</h3>
+        <div id="order-list"></div>
+      </div>
+    </section>
+
+    <!-- IMPORT & SETTINGS -->
+    <section id="screen-import" class="screen">
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="importWeeklyNeed">Import Weekly Need (Excel / CSV)</h3>
+        <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" />
+        <div id="import-preview-area" class="hidden" style="margin-top:12px;">
+          <div id="import-summary" class="item-sub" style="font-weight:700; margin-bottom:8px;"></div>
+          <div id="import-errors-list"></div>
+          <div id="import-valid-preview" style="max-height:220px; overflow:auto; margin:10px 0;"></div>
+          <div class="row">
+            <button class="btn btn-secondary" style="flex:1;" id="btn-import-cancel" data-i18n="cancel">Cancel</button>
+            <button class="btn" style="flex:2;" id="btn-import-confirm" data-i18n="applyImport">Apply Import</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="importHistory">Import History</h3>
+        <div id="import-history-list"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="settingsTitle">Settings</h3>
+        <div class="row">
+          <div class="field">
+            <label data-i18n="language">Language</label>
+            <select id="set-lang">
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+              <option value="he">עברית</option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-i18n="alertTime">Daily Alert Time</label>
+            <input type="time" id="set-alert-time" value="08:00" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label data-i18n="defaultThreshold">Default Low Stock Threshold (tablets)</label>
+            <input type="number" id="set-threshold" min="0" value="30" />
+          </div>
+          <div class="field">
+            <label data-i18n="safetyBuffer">Safety Buffer Mode</label>
+            <select id="set-safety-mode">
+              <option value="off">Off</option>
+              <option value="percent">Percent (%)</option>
+              <option value="boxes">Extra Boxes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-i18n="safetyValue">Buffer Value</label>
+            <input type="number" id="set-safety-val" min="0" value="0" />
+          </div>
+        </div>
+        <button class="btn btn-block" id="btn-save-settings" data-i18n="saveSettings">Save Settings</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="securityAndBackup">Notifications, PIN & Backup</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn btn-outline" style="flex:1;" id="btn-enable-notif" data-i18n="enableNotifications">Test / Enable Alerts</button>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <input type="password" id="set-pin-input" style="flex:1;" inputmode="numeric" placeholder="New PIN (leave blank to disable)" />
+          <button class="btn" id="btn-save-pin" data-i18n="savePin">Save PIN</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" style="flex:1;" id="btn-backup-export" data-i18n="exportBackup">Export JSON Backup</button>
+          <label class="btn btn-outline" style="flex:1; text-align:center; cursor:pointer;">
+            <span data-i18n="restoreBackup">Restore JSON</span>
+            <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <div class="item-sub" id="storage-status" style="margin-top:10px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav no-print">
+    <button class="nav-btn active" data-screen="home">
+      <span>🏠</span><span data-i18n="navHome">Home</span>
+      <span class="nav-badge hidden" id="nav-alert-badge">0</span>
+    </button>
+    <button class="nav-btn" data-screen="scan"><span>📷</span><span data-i18n="navScan">Scan</span></button>
+    <button class="nav-btn" data-screen="stock"><span>💊</span><span data-i18n="navStock">Stock</span></button>
+    <button class="nav-btn" data-screen="order"><span>📋</span><span data-i18n="navOrder">Order</span></button>
+    <button class="nav-btn" data-screen="import"><span>⚙️</span><span data-i18n="navMore">More</span></button>
+  </nav>
+
+  <div id="toast" class="hidden">
+    <span id="toast-msg"></span>
+    <button class="btn btn-sm btn-outline" style="color:#fff; border-color:#94a3b8;" id="toast-undo">Undo</button>
+  </div>
+
+  <div id="modal-backdrop" class="hidden">
+    <div class="modal-card" id="modal-body"></div>
+  </div>
+
+  <script>
+    const TRANSLATIONS = {
+      en: {
+        appTitle: 'Ward Pharmacy Stock', onlineMode: 'Online', offlineReady: 'Offline Ready',
+        navHome: 'Home', navScan: 'Scan', navStock: 'Stock', navOrder: 'Order', navMore: 'More',
+        itemsToOrder: 'Items to Order', activeAlerts: 'Active Alerts', viewOrder: 'Order',
+        stockIn: 'Stock IN (+)', stockOut: 'Stock OUT (-)', importSheet: 'Import',
+        alertsTitle: 'Stock Alerts', bannerNeedOrder: 'Items require attention', noAlerts: 'No stock alerts right now.',
+        statusOut: 'Out of Stock', statusCritical: 'Critical (<1d)', statusLow: 'Low Stock', statusOk: 'OK',
+        stockLbl: 'Stock', tabletsShort: 'tabs', boxesShort: 'boxes', packLbl: 'Pack', weeklyNeedLbl: 'Weekly',
+        snooze: 'Snooze', snoozed: 'Snoozed', adjust: 'Adjust', edit: 'Edit', addItem: '+ Add Item',
+        drugName: 'Drug Name', strength: 'Strength', form: 'Form', packSize: 'Pack Size',
+        weeklyNeed: 'Weekly Need (tablets)', threshold: 'Low Threshold', delete: 'Delete',
+        cancel: 'Cancel', confirm: 'Confirm', physicalCountTitle: 'Physical Count Adjustment',
+        actualTablets: 'Actual Tablets Count', saved: 'Saved', nothingToOrder: 'No items need ordering.',
+        orderBoxesLbl: 'Order Qty', restartCamera: 'Restart Camera', unitType: 'Unit',
+        boxUnit: 'Box', tabletUnit: 'Tablet', quantity: 'Quantity', expiry: 'Expiry', batch: 'Batch',
+        manualSearch: 'Manual Search / Barcode', newBarcodeTitle: 'Unlinked Barcode',
+        newBarcodeDesc: 'Link this barcode to an existing item or create a new one:',
+        searchPlaceholder: 'Search item...', createNewItem: 'Create New Medication',
+        belowZeroTitle: 'Stock Will Go Below Zero', belowZeroDesc: 'Dispensing this quantity results in negative stock:',
+        historyTitle: 'Recent Transactions', undo: 'Undo', undone: 'Undone',
+        importWeeklyNeed: 'Import Weekly Need (Excel / CSV)', applyImport: 'Apply Import',
+        importApplied: 'Weekly needs updated', importHistory: 'Import History',
+        settingsTitle: 'Settings', language: 'Language', alertTime: 'Daily Alert Time',
+        defaultThreshold: 'Default Threshold (tablets)', safetyBuffer: 'Safety Buffer',
+        safetyValue: 'Buffer Value', saveSettings: 'Save Settings', securityAndBackup: 'Alerts, PIN & Backup',
+        enableNotifications: 'Test / Enable Alerts', savePin: 'Save PIN',
+        exportBackup: 'Export JSON Backup', restoreBackup: 'Restore JSON',
+        pinUnlockTitle: 'Enter PIN', unlock: 'Unlock', pinWrong: 'Incorrect PIN',
+        copied: 'Copied to clipboard', showAllItems: 'Show all items', print: 'Print', share: 'Share',
+        weeklyOrderTitle: 'Weekly Order List'
+      },
+      ar: {
+        appTitle: 'مخزون صيدلية القسم', onlineMode: 'متصل', offlineReady: 'يعمل دون إنترنت',
+        navHome: 'الرئيسية', navScan: 'المسح', navStock: 'المخزون', navOrder: 'الطلبية', navMore: 'الإعدادات',
+        itemsToOrder: 'أصناف للطلب', activeAlerts: 'تنبيهات نشطة', viewOrder: 'الطلبية',
+        stockIn: 'إدخال (+)', stockOut: 'صرف (-)', importSheet: 'استيراد',
+        alertsTitle: 'تنبيهات المخزون', bannerNeedOrder: 'يوجد أصناف تحتاج إلى متابعة', noAlerts: 'لا توجد تنبيهات حالياً.',
+        statusOut: 'نافد', statusCritical: 'حرج (< يوم)', statusLow: 'منخفض', statusOk: 'جيد',
+        stockLbl: 'الرصيد', tabletsShort: 'حبة', boxesShort: 'علبة', packLbl: 'العبوة', weeklyNeedLbl: 'أسبوعي',
+        snooze: 'تأجيل', snoozed: 'مؤجل', adjust: 'جرد', edit: 'تعديل', addItem: '+ إضافة دواء',
+        drugName: 'اسم الدواء', strength: 'التركيز', form: 'الشكل الدوائي', packSize: 'حجم العبوة',
+        weeklyNeed: 'الاحتياج الأسبوعي (بالحبات)', threshold: 'حد التنبيه', delete: 'حذف',
+        cancel: 'إلغاء', confirm: 'تأكيد', physicalCountTitle: 'تعديل الجرد الفعلي',
+        actualTablets: 'العدد الفعلي (بالحبات)', saved: 'تم الحفظ', nothingToOrder: 'لا توجد أصناف مطلوبة حالياً.',
+        orderBoxesLbl: 'المطلوب', restartCamera: 'إعادة تشغيل الكاميرا', unitType: 'الوحدة',
+        boxUnit: 'علبة', tabletUnit: 'حبة', quantity: 'الكمية', expiry: 'الصلاحية', batch: 'التشغيلة',
+        manualSearch: 'بحث يدوي أو باركود', newBarcodeTitle: 'باركود غير مرتبط',
+        newBarcodeDesc: 'اربط هذا الباركود بدواء موجود أو أنشئ صنفاً جديداً:',
+        searchPlaceholder: 'ابحث عن دواء...', createNewItem: 'إنشاء صنف جديد',
+        belowZeroTitle: 'الرصيد سيصبح أقل من الصفر', belowZeroDesc: 'صرف هذه الكمية يجعل الرصيد سالباً:',
+        historyTitle: 'سجل الحركات الأخيرة', undo: 'تراجع', undone: 'تم التراجع',
+        importWeeklyNeed: 'استيراد الاحتياج الأسبوعي (Excel / CSV)', applyImport: 'اعتماد الاستيراد',
+        importApplied: 'تم تحديث الاحتياج الأسبوعي', importHistory: 'سجل الاستيرادات',
+        settingsTitle: 'الإعدادات', language: 'اللغة', alertTime: 'وقت التنبيه اليومي',
+        defaultThreshold: 'حد التنبيه الافتراضي (حبات)', safetyBuffer: 'هامش الأمان',
+        safetyValue: 'قيمة الهامش', saveSettings: 'حفظ الإعدادات', securityAndBackup: 'التنبيهات، PIN والنسخ الاحتياطي',
+        enableNotifications: 'اختبار / تفعيل التنبيهات', savePin: 'حفظ PIN',
+        exportBackup: 'تصدير نسخة JSON', restoreBackup: 'استعادة JSON',
+        pinUnlockTitle: 'أدخل رمز PIN', unlock: 'فتح', pinWrong: 'رمز PIN غير صحيح',
+        copied: 'تم النسخ', showAllItems: 'عرض جميع الأصناف', print: 'طباعة', share: 'مشاركة',
+        weeklyOrderTitle: 'قائمة الطلبية الأسبوعية'
+      },
+      he: {
+        appTitle: 'מלאי בית מרקחת מחלקתי', onlineMode: 'מחובר', offlineReady: 'מוכן לאופליין',
+        navHome: 'ראשי', navScan: 'סריקה', navStock: 'מלאי', navOrder: 'הזמנה', navMore: 'הגדרות',
+        itemsToOrder: 'פריטים להזמנה', activeAlerts: 'התראות פעילות', viewOrder: 'הזמנה',
+        stockIn: 'קליטה (+)', stockOut: 'ניפוק (-)', importSheet: 'ייבוא',
+        alertsTitle: 'התראות מלאי', bannerNeedOrder: 'יש פריטים הדורשים תשומת לב', noAlerts: 'אין התראות כרגע.',
+        statusOut: 'אזל', statusCritical: 'קריטי (<יום)', statusLow: 'נמוך', statusOk: 'תקין',
+        stockLbl: 'מלאי', tabletsShort: 'כדורים', boxesShort: 'קופסאות', packLbl: 'אריזה', weeklyNeedLbl: 'שבועי',
+        snooze: 'השהה', snoozed: 'מושהה', adjust: 'ספירה', edit: 'עריכה', addItem: '+ הוסף תרופה',
+        drugName: 'שם התרופה', strength: 'חוזק', form: 'צורת מתן', packSize: 'גודל אריזה',
+        weeklyNeed: 'צורך שבועי (כדורים)', threshold: 'סף התראה', delete: 'מחק',
+        cancel: 'ביטול', confirm: 'אישור', physicalCountTitle: 'עדכון ספירת מלאי',
+        actualTablets: 'כמות בפועל (כדורים)', saved: 'נשמר', nothingToOrder: 'אין פריטים להזמנה כרגע.',
+        orderBoxesLbl: 'להזמנה', restartCamera: 'הפעל מצלמה מחדש', unitType: 'יחידה',
+        boxUnit: 'קופסה', tabletUnit: 'כדור', quantity: 'כמות', expiry: 'תוקף', batch: 'אצווה',
+        manualSearch: 'חיפוש ידני / ברקוד', newBarcodeTitle: 'ברקוד חדש',
+        newBarcodeDesc: 'קשר ברקוד זה לפריט קיים או צור פריט חדש:',
+        searchPlaceholder: 'חפש תרופה...', createNewItem: 'צור פריט חדש',
+        belowZeroTitle: 'המלאי יירד מתחת לאפס', belowZeroDesc: 'ניפוק כמות זו יגרום למלאי שלילי:',
+        historyTitle: 'תנועות אחרונות', undo: 'בטל', undone: 'בוטל',
+        importWeeklyNeed: 'ייבוא צורך שבועי (Excel / CSV)', applyImport: 'החל ייבוא',
+        importApplied: 'הצורך השבועי עודכן', importHistory: 'היסטוריית ייבוא',
+        settingsTitle: 'הגדרות', language: 'שפה', alertTime: 'שעת התראה יומית',
+        defaultThreshold: 'סף ברירת מחדל (כדורים)', safetyBuffer: 'מרווח ביטחון',
+        safetyValue: 'ערך מרווח', saveSettings: 'שמור הגדרות', securityAndBackup: 'התראות, PIN וגיבוי',
+        enableNotifications: 'בדוק / הפעל התראות', savePin: 'שמור PIN',
+        exportBackup: 'ייצוא גיבוי JSON', restoreBackup: 'שחזור JSON',
+        pinUnlockTitle: 'הזן קוד PIN', unlock: 'פתח', pinWrong: 'קוד PIN שגוי',
+        copied: 'הועתק', showAllItems: 'הצג את כל הפריטים', print: 'הדפס', share: 'שתף',
+        weeklyOrderTitle: 'רשימת הזמנה שבועית'
+      }
+    };
+
+    function t(lang, key) {
+      return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || TRANSLATIONS.en[key] || key;
+    }
+
+    function applyLanguage(lang) {
+      const safeLang = TRANSLATIONS[lang] ? lang : 'en';
+      document.documentElement.lang = safeLang;
+      document.documentElement.dir = (safeLang === 'ar' || safeLang === 'he') ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const k = el.getAttribute('data-i18n');
+        el.textContent = t(safeLang, k);
+      });
+    }
+
+    const DB_NAME = 'WardPharmacyStockDB';
+    const DB_VERSION = 1;
+    let dbInstance = null;
+
+    function openDB() {
+      if (dbInstance) return Promise.resolve(dbInstance);
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('items')) {
+            db.createObjectStore('items', { keyPath: 'id', autoIncrement: true });
+          }
+          if (!db.objectStoreNames.contains('barcodes')) {
+            const bStore = db.createObjectStore('barcodes', { keyPath: 'code' });
+            bStore.createIndex('itemId', 'itemId', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('history')) {
+            db.createObjectStore('history', { keyPath: 'id', autoIncrement: true });
+          }
+          if (!db.objectStoreNames.contains('imports')) {
+            db.createObjectStore('imports', { keyPath: 'id', autoIncrement: true });
+          }
+          if (!db.objectStoreNames.contains('settings')) {
+            db.createObjectStore('settings', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => { dbInstance = req.result; resolve(dbInstance); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getAll(storeName) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getByKey(storeName, key) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function putRecord(storeName, record) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).put(record);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function addRecord(storeName, record) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).add(record);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteRecord(storeName, key) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getSetting(key, fallback = null) {
+      const row = await getByKey('settings', key);
+      return row ? row.value : fallback;
+    }
+
+    async function setSetting(key, value) {
+      return putRecord('settings', { key, value });
+    }
+
+    async function exportFullBackup() {
+      return {
+        exportedAt: new Date().toISOString(),
+        items: await getAll('items'),
+        barcodes: await getAll('barcodes'),
+        history: await getAll('history'),
+        imports: await getAll('imports'),
+        settings: await getAll('settings')
+      };
+    }
+
+    async function restoreFullBackup(payload) {
+      if (!payload || typeof payload !== 'object') throw new Error('Invalid backup');
+      const db = await openDB();
+      const stores = ['items', 'barcodes', 'history', 'imports', 'settings'];
+      for (const s of stores) {
+        if (!Array.isArray(payload[s])) continue;
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(s, 'readwrite');
+          const store = tx.objectStore(s);
+          store.clear();
+          for (const rec of payload[s]) store.put(rec);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    }
+
+    const DEFAULT_SETTINGS = {
+      lang: 'ar',
+      alertTime: '08:00',
+      defaultThreshold: 30,
+      safetyMode: 'off',
+      safetyValue: 0,
+      pinHash: '',
+      lastAlertDate: ''
+    };
+
+    let settings = { ...DEFAULT_SETTINGS };
+    let itemsCache = [];
+    let barcodesCache = [];
+    let scanMode = 'IN';
+    let activeScanItem = null;
+    let lastUndoHistoryId = null;
+    let pendingImport = null;
+
+    let camStream = null;
+    let scanLoopTimer = null;
+    let html5QrInstance = null;
+    let isScanningLocked = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function playBeep() {
+      try {
+        if (navigator.vibrate) navigator.vibrate(80);
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.12;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 110);
+      } catch (_) {}
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function showToast(msg, undoHistoryId = null) {
+      $('toast-msg').textContent = msg;
+      const undoBtn = $('toast-undo');
+      lastUndoHistoryId = undoHistoryId;
+      undoBtn.classList.toggle('hidden', !undoHistoryId);
+      $('toast').classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => $('toast').classList.add('hidden'), 5500);
+    }
+
+    function openModal(html) {
+      $('modal-body').innerHTML = html;
+      $('modal-backdrop').classList.remove('hidden');
+    }
+    function closeModal() {
+      $('modal-backdrop').classList.add('hidden');
+      $('modal-body').innerHTML = '';
+    }
+
+    function parseBarcodePayload(raw) {
+      let code = String(raw || '').trim();
+      let expiry = '';
+      let batch = '';
+      code = code.replace(/^\]d2|^\]C1/i, '');
+      const gs1 = code.match(/^01(\d{14})(.*)/);
+      if (gs1) {
+        code = gs1[1];
+        const rest = gs1[2].replace(/\x1d/g, '');
+        const expMatch = rest.match(/17(\d{6})/);
+        if (expMatch) {
+          const y = '20' + expMatch[1].slice(0, 2);
+          const m = expMatch[1].slice(2, 4);
+          const d = expMatch[1].slice(4, 6);
+          expiry = `${y}-${m}-${d === '00' ? '01' : d}`;
+        }
+        const batchMatch = rest.match(/10([A-Za-z0-9\-_.]{1,20})$/);
+        if (batchMatch) batch = batchMatch[1];
+      }
+      return { code, expiry, batch };
+    }
+
+    function getAlertLevel(item) {
+      if (item.stockCount <= 0) return { level: 'out', priority: 0 };
+      const daily = (item.weeklyNeed || 0) / 7;
+      if (daily > 0 && item.stockCount < daily) return { level: 'critical', priority: 1 };
+      const th = Number.isFinite(item.reorderThreshold) ? item.reorderThreshold : settings.defaultThreshold;
+      if (item.stockCount <= th) return { level: 'low', priority: 2 };
+      return { level: 'ok', priority: 3 };
+    }
+
+    function calcOrderBoxes(item) {
+      const pack = Math.max(1, item.packSize || 1);
+      const need = Math.max(0, item.weeklyNeed || 0);
+      if (need === 0) return 0;
+
+      let target = need;
+      if (settings.safetyMode === 'percent' && settings.safetyValue > 0) {
+        target = Math.ceil(need * (1 + settings.safetyValue / 100));
+      } else if (settings.safetyMode === 'boxes' && settings.safetyValue > 0) {
+        target = need + settings.safetyValue * pack;
+      }
+
+      const deficit = Math.max(0, target - (item.stockCount || 0));
+      return deficit > 0 ? Math.ceil(deficit / pack) : 0;
+    }
+
+    async function reloadData() {
+      itemsCache = await getAll('items');
+      barcodesCache = await getAll('barcodes');
+      renderAll();
+    }
+
+    function renderAll() {
+      renderHome();
+      renderStockList();
+      renderOrderList();
+      renderImportHistory();
+      renderHistory();
+    }
+
+    function renderHome() {
+      const orderItems = itemsCache.filter((it) => calcOrderBoxes(it) > 0);
+      $('stat-order-count').textContent = orderItems.length;
+
+      const alerts = itemsCache
+        .map((it) => ({ item: it, ...getAlertLevel(it) }))
+        .filter((x) => x.level !== 'ok')
+        .sort((a, b) => a.priority - b.priority || a.item.stockCount - b.item.stockCount);
+
+      const activeAlerts = alerts.filter((a) => !a.item.snoozedUntilDelivery);
+      $('stat-alert-count').textContent = activeAlerts.length;
+
+      const badge = $('nav-alert-badge');
+      badge.textContent = activeAlerts.length;
+      badge.classList.toggle('hidden', activeAlerts.length === 0);
+
+      const banner = $('home-alert-banner');
+      if (activeAlerts.length > 0) {
+        $('home-alert-banner-text').textContent = `${t(settings.lang, 'bannerNeedOrder')} (${activeAlerts.length})`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const listEl = $('home-alerts-list');
+      if (alerts.length === 0) {
+        listEl.innerHTML = `<div class="item-sub">${t(settings.lang, 'noAlerts')}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = alerts.map(({ item, level }) => {
+        const badgeCls = level === 'out' ? 'badge-out' : level === 'critical' ? 'badge-critical' : 'badge-low';
+        const lvlTxt = t(settings.lang, level === 'out' ? 'statusOut' : level === 'critical' ? 'statusCritical' : 'statusLow');
+        return `
+          <div class="list-item">
+            <div>
+              <div class="item-title">${escapeHtml(item.drugName)} ${escapeHtml(item.strength)}</div>
+              <div class="item-sub">${t(settings.lang, 'stockLbl')}: <strong>${item.stockCount}</strong> ${t(settings.lang, 'tabletsShort')}</div>
+            </div>
+            <div class="row" style="flex:0 0 auto;">
+              <span class="badge ${badgeCls}">${lvlTxt}</span>
+              <button class="btn btn-sm btn-outline" data-snooze="${item.id}">
+                ${item.snoozedUntilDelivery ? t(settings.lang, 'snoozed') : t(settings.lang, 'snooze')}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-snooze]').forEach((btn) => {
+        btn.onclick = async () => {
+          const id = Number(btn.dataset.snooze);
+          const it = itemsCache.find((x) => x.id === id);
+          if (!it) return;
+          it.snoozedUntilDelivery = !it.snoozedUntilDelivery;
+          await putRecord('items', it);
+          await reloadData();
+        };
+      });
+    }
+
+    function renderStockList() {
+      const q = ($('stock-search').value || '').trim().toLowerCase();
+      const filtered = itemsCache
+        .filter((it) => `${it.drugName} ${it.strength} ${it.form || ''}`.toLowerCase().includes(q))
+        .sort((a, b) => a.drugName.localeCompare(b.drugName));
+
+      const el = $('stock-list');
+      if (filtered.length === 0) {
+        el.innerHTML = `<div class="item-sub">No items found.</div>`;
+        return;
+      }
+
+      el.innerHTML = filtered.map((it) => {
+        const { level } = getAlertLevel(it);
+        const badgeCls = level === 'out' ? 'badge-out' : level === 'critical' ? 'badge-critical' : level === 'low' ? 'badge-low' : 'badge-ok';
+        const boxes = (it.stockCount / Math.max(1, it.packSize || 1)).toFixed(1).replace(/\.0$/, '');
+        const codes = barcodesCache.filter((b) => b.itemId === it.id).map((b) => b.code);
+        return `
+          <div class="list-item" style="align-items:flex-start;">
+            <div>
+              <div class="item-title">${escapeHtml(it.drugName)} ${escapeHtml(it.strength)} <span class="item-sub">${escapeHtml(it.form || '')}</span></div>
+              <div class="item-sub">
+                ${t(settings.lang, 'stockLbl')}: <strong>${it.stockCount}</strong> ${t(settings.lang, 'tabletsShort')} (${boxes} ${t(settings.lang, 'boxesShort')})
+                · ${t(settings.lang, 'packLbl')}: ${it.packSize}
+                · ${t(settings.lang, 'weeklyNeedLbl')}: ${it.weeklyNeed || 0}
+              </div>
+              ${codes.length ? `<div class="item-sub">Barcodes: ${codes.map(escapeHtml).join(', ')}</div>` : ''}
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+              <span class="badge ${badgeCls}">${t(settings.lang, 'status' + level.charAt(0).toUpperCase() + level.slice(1))}</span>
+              <div class="row" style="flex:0 0 auto;">
+                <button class="btn btn-sm btn-outline" data-adjust="${it.id}">${t(settings.lang, 'adjust')}</button>
+                <button class="btn btn-sm btn-outline" data-edit="${it.id}">${t(settings.lang, 'edit')}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      el.querySelectorAll('[data-edit]').forEach((b) => {
+        b.onclick = () => openItemEditor(itemsCache.find((x) => x.id === Number(b.dataset.edit)));
+      });
+      el.querySelectorAll('[data-adjust]').forEach((b) => {
+        b.onclick = () => openPhysicalAdjustModal(itemsCache.find((x) => x.id === Number(b.dataset.adjust)));
+      });
+    }
+
+    function openItemEditor(item = null, prefillBarcode = null) {
+      const isNew = !item;
+      const it = item || {
+        drugName: '', strength: '', form: 'Tablet', packSize: 30,
+        weeklyNeed: 0, stockCount: 0, reorderThreshold: settings.defaultThreshold
+      };
+
+      openModal(`
+        <h3 style="margin-top:0;">${isNew ? t(settings.lang, 'addItem') : t(settings.lang, 'edit')}</h3>
+        <div class="field"><label>${t(settings.lang, 'drugName')}</label><input id="ed-name" value="${escapeHtml(it.drugName)}" /></div>
+        <div class="row">
+          <div class="field"><label>${t(settings.lang, 'strength')}</label><input id="ed-strength" value="${escapeHtml(it.strength)}" /></div>
+          <div class="field"><label>${t(settings.lang, 'form')}</label><input id="ed-form" value="${escapeHtml(it.form || '')}" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>${t(settings.lang, 'packSize')}</label><input type="number" min="1" id="ed-pack" value="${it.packSize}" /></div>
+          <div class="field"><label>${t(settings.lang, 'weeklyNeed')}</label><input type="number" min="0" id="ed-weekly" value="${it.weeklyNeed || 0}" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>${t(settings.lang, 'threshold')}</label><input type="number" min="0" id="ed-thresh" value="${it.reorderThreshold ?? settings.defaultThreshold}" /></div>
+          ${isNew ? `<div class="field"><label>${t(settings.lang, 'stockLbl')}</label><input type="number" id="ed-stock" value="0" /></div>` : ''}
+        </div>
+        <div class="row" style="margin-top:10px;">
+          ${!isNew ? `<button class="btn btn-danger" id="ed-del">${t(settings.lang, 'delete')}</button>` : ''}
+          <button class="btn btn-secondary" id="ed-cancel">${t(settings.lang, 'cancel')}</button>
+          <button class="btn" id="ed-save">${t(settings.lang, 'confirm')}</button>
+        </div>
+      `);
+
+      $('ed-cancel').onclick = closeModal;
+      if ($('ed-del')) {
+        $('ed-del').onclick = async () => {
+          await deleteRecord('items', it.id);
+          closeModal();
+          await reloadData();
+        };
+      }
+      $('ed-save').onclick = async () => {
+        const drugName = $('ed-name').value.trim();
+        const strength = $('ed-strength').value.trim();
+        if (!drugName) return;
+        const saved = {
+          ...it,
+          drugName,
+          strength,
+          form: $('ed-form').value.trim(),
+          packSize: Math.max(1, parseInt($('ed-pack').value, 10) || 1),
+          weeklyNeed: Math.max(0, parseInt($('ed-weekly').value, 10) || 0),
+          reorderThreshold: Math.max(0, parseInt($('ed-thresh').value, 10) || 0),
+          stockCount: isNew ? (parseInt($('ed-stock').value, 10) || 0) : it.stockCount
+        };
+        const newId = await putRecord('items', saved);
+        if (prefillBarcode) {
+          await putRecord('barcodes', { code: prefillBarcode, itemId: isNew ? newId : saved.id, createdAt: new Date().toISOString() });
+        }
+        closeModal();
+        await reloadData();
+        if (prefillBarcode) {
+          const created = itemsCache.find((x) => x.id === (isNew ? newId : saved.id));
+          if (created) openScanConfirm(created);
+        }
+      };
+    }
+
+    function openPhysicalAdjustModal(item) {
+      openModal(`
+        <h3 style="margin-top:0;">${t(settings.lang, 'physicalCountTitle')}</h3>
+        <div class="item-title">${escapeHtml(item.drugName)} ${escapeHtml(item.strength)}</div>
+        <div class="item-sub" style="margin-bottom:10px;">${t(settings.lang, 'stockLbl')}: ${item.stockCount} ${t(settings.lang, 'tabletsShort')}</div>
+        <div class="field">
+          <label>${t(settings.lang, 'actualTablets')}</label>
+          <input type="number" id="adj-actual" value="${item.stockCount}" />
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" id="adj-cancel">${t(settings.lang, 'cancel')}</button>
+          <button class="btn" id="adj-save">${t(settings.lang, 'confirm')}</button>
+        </div>
+      `);
+      $('adj-cancel').onclick = closeModal;
+      $('adj-save').onclick = async () => {
+        const actual = parseInt($('adj-actual').value, 10);
+        if (Number.isNaN(actual)) return;
+        const delta = actual - item.stockCount;
+        if (delta === 0) { closeModal(); return; }
+        item.stockCount = actual;
+        await putRecord('items', item);
+        await addRecord('history', {
+          timestamp: new Date().toISOString(),
+          itemId: item.id,
+          itemLabel: `${item.drugName} ${item.strength}`.trim(),
+          direction: 'ADJUST',
+          deltaTablets: delta,
+          boxes: 0,
+          undone: false
+        });
+        closeModal();
+        await reloadData();
+        showToast(t(settings.lang, 'saved'));
+      };
+    }
+
+    function getOrderRows() {
+      const showAll = $('order-show-all').checked;
+      return itemsCache
+        .map((it) => ({ item: it, boxes: calcOrderBoxes(it) }))
+        .filter((r) => showAll || r.boxes > 0)
+        .sort((a, b) => b.boxes - a.boxes || a.item.drugName.localeCompare(b.item.drugName));
+    }
+
+    function renderOrderList() {
+      const rows = getOrderRows();
+      const el = $('order-list');
+      if (rows.length === 0) {
+        el.innerHTML = `<div class="item-sub">${t(settings.lang, 'nothingToOrder')}</div>`;
+        return;
+      }
+      el.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>${t(settings.lang, 'drugName')}</th>
+              <th>${t(settings.lang, 'weeklyNeedLbl')}</th>
+              <th>${t(settings.lang, 'stockLbl')}</th>
+              <th>${t(settings.lang, 'orderBoxesLbl')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(({ item, boxes }) => `
+              <tr>
+                <td><strong>${escapeHtml(item.drugName)}</strong><br><span class="item-sub">${escapeHtml(item.strength)}</span></td>
+                <td>${item.weeklyNeed || 0}</td>
+                <td>${item.stockCount}</td>
+                <td><strong>${boxes}</strong> ${t(settings.lang, 'boxesShort')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function navigate(screenName) {
+      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+      $(`screen-${screenName}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.screen === screenName);
+      });
+
+      if (screenName === 'scan') {
+        startScanner();
+      } else {
+        stopScanner();
+      }
+    }
+
+    function setScanMode(mode) {
+      scanMode = mode;
+      $('mode-btn-in').className = 'btn ' + (mode === 'IN' ? 'active-in' : '');
+      $('mode-btn-out').className = 'btn ' + (mode === 'OUT' ? 'active-out' : '');
+      if (activeScanItem) updateScanPreview();
+    }
+
+    async function startScanner() {
+      stopScanner();
+      isScanningLocked = false;
+      $('scan-confirm-card').classList.add('hidden');
+      $('scan-camera-card').classList.remove('hidden');
+
+      const video = $('scanner-video');
+      const qrDiv = $('html5qr-reader');
+
+      let lastCamError = null;
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        qrDiv.classList.remove('hidden');
+        video.classList.add('hidden');
+        qrDiv.innerHTML = cameraErrorHtml({ name: 'InsecureContext', message: 'Camera needs HTTPS (or localhost).' });
+        return;
+      }
+
+      let useNative = false;
+      if ('BarcodeDetector' in window) {
+        try {
+          const supported = await window.BarcodeDetector.getSupportedFormats();
+          if (supported.includes('ean_13') && supported.includes('code_128')) useNative = true;
+        } catch (_) {}
+      }
+
+      if (useNative) {
+        try {
+          qrDiv.classList.add('hidden');
+          video.classList.remove('hidden');
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          video.srcObject = camStream;
+          await video.play();
+          const formats = ['ean_13', 'ean_8', 'code_128', 'data_matrix', 'qr_code'];
+          const detector = new window.BarcodeDetector({ formats });
+          const tick = async () => {
+            if (!camStream || isScanningLocked) return;
+            try {
+              if (video.readyState >= 2) {
+                const codes = await detector.detect(video);
+                if (codes.length > 0 && codes[0].rawValue) {
+                  handleScannedRaw(codes[0].rawValue);
+                  return;
+                }
+              }
+            } catch (_) {}
+            scanLoopTimer = setTimeout(tick, 180);
+          };
+          tick();
+          return;
+        } catch (err) {
+          lastCamError = err;
+          stopScanner();
+        }
+      }
+
+      if (window.Html5Qrcode) {
+        try {
+          video.classList.add('hidden');
+          qrDiv.classList.remove('hidden');
+          html5QrInstance = new window.Html5Qrcode('html5qr-reader');
+          const qrConfig = { fps: 10, qrbox: { width: 250, height: 180 } };
+          const onCode = (decodedText) => handleScannedRaw(decodedText);
+          try {
+            await html5QrInstance.start({ facingMode: 'environment' }, qrConfig, onCode, () => {});
+          } catch (firstErr) {
+            // Rear camera not matched on some phones: fall back to the last listed camera (usually the back one).
+            const cams = await window.Html5Qrcode.getCameras();
+            if (!cams || !cams.length) throw firstErr;
+            await html5QrInstance.start(cams[cams.length - 1].id, qrConfig, onCode, () => {});
+          }
+        } catch (err) {
+          console.error('Camera start failed', err, lastCamError);
+          qrDiv.innerHTML = cameraErrorHtml(err || lastCamError);
+        }
+      } else {
+        qrDiv.classList.remove('hidden');
+        qrDiv.innerHTML = `<div style="color:#fff;padding:24px;text-align:center;">Use manual search below.</div>`;
+      }
+    }
+
+    function cameraErrorHtml(err) {
+      const name = (err && err.name) || '';
+      const msg = typeof err === 'string' ? err : ((err && err.message) || String(err || ''));
+      const text = (name + ' ' + msg).toLowerCase();
+      const lang = (typeof settings !== 'undefined' && settings && settings.lang) || 'en';
+      const hints = {
+        denied: {
+          en: 'Camera permission is blocked. Tap the lock icon next to the address (or Site settings) and allow Camera, then press Restart Camera.',
+          ar: 'إذن الكاميرا مرفوض. افتح إعدادات الموقع (رمز القفل بجانب العنوان) واسمح بالكاميرا، ثم اضغط إعادة تشغيل الكاميرا.',
+          he: 'הגישה למצלמה חסומה. פתח את הגדרות האתר ואפשר מצלמה, ואז לחץ הפעל מצלמה מחדש.'
+        },
+        notfound: { en: 'No camera was found on this device.', ar: 'لم يتم العثور على كاميرا في هذا الجهاز.', he: 'לא נמצאה מצלמה במכשיר.' },
+        busy: { en: 'The camera is being used by another app. Close it and try again.', ar: 'الكاميرا مستخدمة من تطبيق آخر. أغلقه وحاول مرة أخرى.', he: 'המצלמה בשימוש באפליקציה אחרת.' },
+        insecure: { en: 'The camera only works when the app is opened over https://.', ar: 'الكاميرا تعمل فقط عند فتح التطبيق عبر رابط https://', he: 'המצלמה פועלת רק דרך https://.' },
+        other: { en: 'Camera unavailable — use manual search below.', ar: 'الكاميرا غير متاحة — استخدم البحث اليدوي بالأسفل.', he: 'המצלמה לא זמינה — השתמש בחיפוש ידני.' }
+      };
+      let key = 'other';
+      if (/notallowed|permission|denied/.test(text)) key = 'denied';
+      else if (/notfound|devicesnotfound|no camera|overconstrained/.test(text)) key = 'notfound';
+      else if (/notreadable|trackstart|could not start/.test(text)) key = 'busy';
+      else if (/insecure/.test(text)) key = 'insecure';
+      const hint = hints[key][lang] || hints[key].en;
+      const detail = escapeHtml((name ? name + ': ' : '') + msg).slice(0, 200);
+      return `<div style="color:#fff;padding:24px;text-align:center;">${escapeHtml(hint)}<div style="opacity:.65;font-size:12px;margin-top:8px;direction:ltr;">${detail}</div></div>`;
+    }
+
+    async function setupPersistentStorage() {
+      const el = $('storage-status');
+      const lang = (settings && settings.lang) || 'en';
+      const L = {
+        yes: { en: 'Persistent storage: ON — the browser will not auto-delete your data.', ar: 'التخزين الدائم: مفعّل — المتصفح لن يحذف بياناتك تلقائياً.', he: 'אחסון קבוע: פעיל.' },
+        no: { en: 'Persistent storage: not granted yet. Install the app to the home screen and export backups regularly.', ar: 'التخزين الدائم: غير مفعّل بعد. ثبّت التطبيق على الشاشة الرئيسية وصدّر نسخة احتياطية بشكل دوري.', he: 'אחסון קבוע: לא אושר עדיין. התקן את האפליקציה וגבה באופן קבוע.' },
+        na: { en: 'Persistent storage is not supported by this browser. Export backups regularly.', ar: 'هذا المتصفح لا يدعم التخزين الدائم. صدّر نسخة احتياطية بشكل دوري.', he: 'הדפדפן לא תומך באחסון קבוע.' }
+      };
+      let state = 'na';
+      let usage = '';
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          let persisted = await navigator.storage.persisted();
+          if (!persisted) persisted = await navigator.storage.persist();
+          state = persisted ? 'yes' : 'no';
+        }
+        if (navigator.storage && navigator.storage.estimate) {
+          const est = await navigator.storage.estimate();
+          if (est && est.usage != null) usage = ` (${(est.usage / 1024 / 1024).toFixed(2)} MB)`;
+        }
+      } catch (_) {}
+      if (el) el.textContent = (L[state][lang] || L[state].en) + usage;
+      return state;
+    }
+
+    function stopScanner() {
+      clearTimeout(scanLoopTimer);
+      if (camStream) {
+        camStream.getTracks().forEach((tr) => tr.stop());
+        camStream = null;
+      }
+      if (html5QrInstance) {
+        html5QrInstance.stop().catch(() => {}).finally(() => {
+          try { html5QrInstance.clear(); } catch (_) {}
+          html5QrInstance = null;
+        });
+      }
+    }
+
+    function handleScannedRaw(rawValue) {
+      if (isScanningLocked) return;
+      isScanningLocked = true;
+      playBeep();
+      stopScanner();
+
+      const parsed = parseBarcodePayload(rawValue);
+      const link = barcodesCache.find((b) => b.code === parsed.code || b.code === rawValue.trim());
+      if (link) {
+        const item = itemsCache.find((it) => it.id === link.itemId);
+        if (item) {
+          openScanConfirm(item, parsed.expiry, parsed.batch);
+          return;
+        }
+      }
+      promptLinkNewBarcode(parsed.code, parsed.expiry, parsed.batch);
+    }
+
+    function promptLinkNewBarcode(code, expiry = '', batch = '') {
+      openModal(`
+        <h3 style="margin-top:0;">${t(settings.lang, 'newBarcodeTitle')}</h3>
+        <div class="item-sub" style="margin-bottom:8px;"><code>${escapeHtml(code)}</code></div>
+        <p class="item-sub">${t(settings.lang, 'newBarcodeDesc')}</p>
+        <input type="search" id="link-search" placeholder="${t(settings.lang, 'searchPlaceholder')}" style="margin-bottom:8px;" />
+        <div id="link-list" style="max-height:200px; overflow:auto; margin-bottom:10px;"></div>
+        <button class="btn btn-block" id="btn-link-create">${t(settings.lang, 'createNewItem')}</button>
+        <button class="btn btn-secondary btn-block" style="margin-top:8px;" id="btn-link-cancel">${t(settings.lang, 'cancel')}</button>
+      `);
+
+      const renderLinkList = () => {
+        const q = ($('link-search').value || '').toLowerCase();
+        const matches = itemsCache.filter((it) => `${it.drugName} ${it.strength}`.toLowerCase().includes(q));
+        $('link-list').innerHTML = matches.map((it) => `
+          <div class="list-item" style="cursor:pointer;" data-pick="${it.id}">
+            <div><strong>${escapeHtml(it.drugName)} ${escapeHtml(it.strength)}</strong></div>
+            <span class="badge badge-ok">${it.stockCount}</span>
+          </div>
+        `).join('');
+        $('link-list').querySelectorAll('[data-pick]').forEach((row) => {
+          row.onclick = async () => {
+            const item = itemsCache.find((x) => x.id === Number(row.dataset.pick));
+            await putRecord('barcodes', { code, itemId: item.id, createdAt: new Date().toISOString() });
+            await reloadData();
+            closeModal();
+            openScanConfirm(item, expiry, batch);
+          };
+        });
+      };
+      renderLinkList();
+      $('link-search').oninput = renderLinkList;
+      $('btn-link-create').onclick = () => { closeModal(); openItemEditor(null, code); };
+      $('btn-link-cancel').onclick = () => { closeModal(); startScanner(); };
+    }
+
+    function openScanConfirm(item, expiry = '', batch = '') {
+      activeScanItem = item;
+      $('scan-camera-card').classList.add('hidden');
+      $('scan-confirm-card').classList.remove('hidden');
+      $('confirm-item-title').textContent = `${item.drugName} ${item.strength}`;
+      $('confirm-item-sub').textContent = `${t(settings.lang, 'stockLbl')}: ${item.stockCount} ${t(settings.lang, 'tabletsShort')} · ${t(settings.lang, 'packLbl')}: ${item.packSize}`;
+      $('confirm-unit-type').value = 'box';
+      $('confirm-qty').value = '1';
+      $('confirm-expiry').value = expiry;
+      $('confirm-batch').value = batch;
+      updateScanPreview();
+    }
+
+    function updateScanPreview() {
+      if (!activeScanItem) return;
+      const qty = Math.max(1, parseInt($('confirm-qty').value, 10) || 1);
+      const unit = $('confirm-unit-type').value;
+      const tablets = unit === 'box' ? qty * (activeScanItem.packSize || 1) : qty;
+      const delta = scanMode === 'IN' ? tablets : -tablets;
+      const nextStock = activeScanItem.stockCount + delta;
+      $('confirm-in-extra').classList.toggle('hidden', scanMode !== 'IN');
+      $('confirm-preview-stock').textContent = `${scanMode}: ${delta > 0 ? '+' : ''}${delta} ${t(settings.lang, 'tabletsShort')} → ${nextStock}`;
+    }
+
+    async function commitScanTransaction(allowNegative = false) {
+      if (!activeScanItem) return;
+      const qty = Math.max(1, parseInt($('confirm-qty').value, 10) || 1);
+      const unit = $('confirm-unit-type').value;
+      const tablets = unit === 'box' ? qty * (activeScanItem.packSize || 1) : qty;
+      const delta = scanMode === 'IN' ? tablets : -tablets;
+      const nextStock = activeScanItem.stockCount + delta;
+
+      if (scanMode === 'OUT' && nextStock < 0 && !allowNegative) {
+        openModal(`
+          <h3 style="margin-top:0; color:var(--out-color);">${t(settings.lang, 'belowZeroTitle')}</h3>
+          <p>${t(settings.lang, 'belowZeroDesc')}</p>
+          <p><strong>${activeScanItem.stockCount} - ${tablets} = ${nextStock}</strong></p>
+          <div class="row">
+            <button class="btn btn-secondary" id="bz-no">${t(settings.lang, 'cancel')}</button>
+            <button class="btn btn-danger" id="bz-yes">${t(settings.lang, 'confirm')}</button>
+          </div>
+        `);
+        $('bz-no').onclick = closeModal;
+        $('bz-yes').onclick = () => { closeModal(); commitScanTransaction(true); };
+        return;
+      }
+
+      activeScanItem.stockCount = nextStock;
+      if (scanMode === 'IN') activeScanItem.snoozedUntilDelivery = false;
+      await putRecord('items', activeScanItem);
+
+      const histId = await addRecord('history', {
+        timestamp: new Date().toISOString(),
+        itemId: activeScanItem.id,
+        itemLabel: `${activeScanItem.drugName} ${activeScanItem.strength}`.trim(),
+        direction: scanMode,
+        deltaTablets: delta,
+        boxes: unit === 'box' ? qty : 0,
+        expiry: scanMode === 'IN' ? $('confirm-expiry').value : '',
+        batch: scanMode === 'IN' ? $('confirm-batch').value.trim() : '',
+        undone: false
+      });
+
+      const label = `${activeScanItem.drugName} ${delta > 0 ? '+' : ''}${delta}`;
+      activeScanItem = null;
+      await reloadData();
+      showToast(label, histId);
+      startScanner();
+    }
+
+    async function undoHistoryEntry(historyId) {
+      const entry = await getByKey('history', historyId);
+      if (!entry || entry.undone) return;
+      const item = itemsCache.find((x) => x.id === entry.itemId);
+      if (item) {
+        item.stockCount -= entry.deltaTablets;
+        await putRecord('items', item);
+      }
+      entry.undone = true;
+      await putRecord('history', entry);
+      await reloadData();
+      showToast(t(settings.lang, 'undone'));
+    }
+
+    async function renderHistory() {
+      const rows = (await getAll('history')).sort((a, b) => b.id - a.id).slice(0, 100);
+      const el = $('history-list');
+      if (rows.length === 0) {
+        el.innerHTML = `<div class="item-sub">No history yet.</div>`;
+        return;
+      }
+      el.innerHTML = rows.map((h) => {
+        const dt = new Date(h.timestamp).toLocaleString();
+        const sign = h.deltaTablets > 0 ? '+' : '';
+        return `
+          <div class="list-item" style="${h.undone ? 'opacity:0.5;' : ''}">
+            <div>
+              <div class="item-title">[${h.direction}] ${escapeHtml(h.itemLabel)} (${sign}${h.deltaTablets})</div>
+              <div class="item-sub">${dt}${h.expiry ? ` · Exp: ${h.expiry}` : ''}${h.batch ? ` · Batch: ${escapeHtml(h.batch)}` : ''}</div>
+            </div>
+            ${h.undone
+              ? `<span class="badge badge-ok">${t(settings.lang, 'undone')}</span>`
+              : `<button class="btn btn-sm btn-outline" data-undo="${h.id}">${t(settings.lang, 'undo')}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      el.querySelectorAll('[data-undo]').forEach((b) => {
+        b.onclick = () => undoHistoryEntry(Number(b.dataset.undo));
+      });
+    }
+
+    function normCol(s) {
+      return String(s || '').trim().toLowerCase().replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ');
+    }
+
+    function findColumn(headers, candidates) {
+      for (const h of headers) {
+        if (candidates.includes(normCol(h))) return h;
+      }
+      for (const h of headers) {
+        const nh = normCol(h);
+        if (candidates.some((c) => nh.includes(c))) return h;
+      }
+      return null;
+    }
+
+    function parseCsvFallback(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return [];
+      const splitLine = (line) => {
+        const out = [];
+        let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQ = !inQ;
+          else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      };
+      const headers = splitLine(lines[0]);
+      return lines.slice(1).map((l) => {
+        const vals = splitLine(l);
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = vals[idx] ?? ''; });
+        return obj;
+      });
+    }
+
+    async function handleImportFile(file) {
+      if (!file) return;
+      let rows = [];
+      if (window.XLSX) {
+        const buf = await file.arrayBuffer();
+        const wb = window.XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        rows = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      } else if (file.name.toLowerCase().endsWith('.csv')) {
+        rows = parseCsvFallback(await file.text());
+      } else {
+        alert('CSV/Excel parser unavailable');
+        return;
+      }
+
+      if (rows.length === 0) return;
+      const headers = Object.keys(rows[0]);
+      const colDrug = findColumn(headers, ['drug', 'drug name', 'medication', 'medicine', 'item', 'name', 'الدواء', 'اسم الدواء']);
+      const colStrength = findColumn(headers, ['strength', 'dose', 'dosage', 'concentration', 'التركيز']);
+      const colForm = findColumn(headers, ['form', 'dosage form', 'type', 'الشكل']);
+      const colPack = findColumn(headers, ['pack size', 'pack', 'packsize', 'box size', 'العبوة', 'حجم العبوة']);
+      const colDaily = findColumn(headers, ['daily quantity', 'daily qty', 'daily need', 'daily', 'الكمية اليومية']);
+      const colWeekly = findColumn(headers, ['weekly need', 'weekly qty', 'weekly quantity', 'weekly', 'الاحتياج الأسبوعي']);
+
+      const valid = [];
+      const invalid = [];
+
+      rows.forEach((r, idx) => {
+        const drugName = String(colDrug ? r[colDrug] : '').trim();
+        const strength = String(colStrength ? r[colStrength] : '').trim();
+        const form = String(colForm ? r[colForm] : 'Tablet').trim() || 'Tablet';
+        const packSize = parseInt(colPack ? r[colPack] : '', 10) || 30;
+        const rawWeekly = colWeekly ? Number(r[colWeekly]) : NaN;
+        const rawDaily = colDaily ? Number(r[colDaily]) : NaN;
+
+        let weeklyNeed = NaN;
+        if (Number.isFinite(rawWeekly) && rawWeekly >= 0 && String(r[colWeekly]).trim() !== '') {
+          weeklyNeed = Math.round(rawWeekly);
+        } else if (Number.isFinite(rawDaily) && rawDaily >= 0 && String(r[colDaily]).trim() !== '') {
+          weeklyNeed = Math.round(rawDaily * 7);
+        }
+
+        if (!drugName || !Number.isFinite(weeklyNeed)) {
+          invalid.push({ rowNum: idx + 2, raw: r, drugName, strength, form, packSize, weeklyNeed: '' });
+        } else {
+          valid.push({ drugName, strength, form, packSize, weeklyNeed });
+        }
+      });
+
+      pendingImport = { fileName: file.name, valid, invalid };
+      renderImportPreview();
+    }
+
+    function renderImportPreview() {
+      if (!pendingImport) return;
+      $('import-preview-area').classList.remove('hidden');
+      $('import-summary').textContent = `${pendingImport.fileName}: ${pendingImport.valid.length} valid, ${pendingImport.invalid.length} need review`;
+
+      $('import-errors-list').innerHTML = pendingImport.invalid.map((err, i) => `
+        <div class="card" style="background:var(--warn-bg); border-color:var(--warn-color);">
+          <div class="item-title">Row ${err.rowNum} could not be parsed</div>
+          <div class="row" style="margin-top:6px;">
+            <input placeholder="Drug" value="${escapeHtml(err.drugName)}" data-fix-drug="${i}" />
+            <input placeholder="Strength" value="${escapeHtml(err.strength)}" data-fix-str="${i}" />
+            <input type="number" placeholder="Weekly need" value="${err.weeklyNeed}" data-fix-wk="${i}" />
+            <button class="btn btn-sm" data-fix-apply="${i}">Add</button>
+          </div>
+        </div>
+      `).join('');
+
+      $('import-errors-list').querySelectorAll('[data-fix-apply]').forEach((b) => {
+        b.onclick = () => {
+          const i = Number(b.dataset.fixApply);
+          const drugName = $('import-errors-list').querySelector(`[data-fix-drug="${i}"]`).value.trim();
+          const strength = $('import-errors-list').querySelector(`[data-fix-str="${i}"]`).value.trim();
+          const weeklyNeed = parseInt($('import-errors-list').querySelector(`[data-fix-wk="${i}"]`).value, 10);
+          if (!drugName || !Number.isFinite(weeklyNeed) || weeklyNeed < 0) return;
+          pendingImport.valid.push({ drugName, strength, form: 'Tablet', packSize: 30, weeklyNeed });
+          pendingImport.invalid.splice(i, 1);
+          renderImportPreview();
+        };
+      });
+
+      $('import-valid-preview').innerHTML = `
+        <table class="data-table">
+          <thead><tr><th>Drug</th><th>Strength</th><th>Pack</th><th>Weekly Need</th></tr></thead>
+          <tbody>
+            ${pendingImport.valid.map((v) => `<tr><td>${escapeHtml(v.drugName)}</td><td>${escapeHtml(v.strength)}</td><td>${v.packSize}</td><td>${v.weeklyNeed}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function confirmImport() {
+      if (!pendingImport) return;
+      for (const it of itemsCache) {
+        it.weeklyNeed = 0;
+        await putRecord('items', it);
+      }
+      for (const row of pendingImport.valid) {
+        const key = `${row.drugName.toLowerCase()}|${row.strength.toLowerCase()}`;
+        let existing = itemsCache.find((it) => `${it.drugName.toLowerCase()}|${it.strength.toLowerCase()}` === key);
+        if (existing) {
+          existing.weeklyNeed = row.weeklyNeed;
+          if (row.packSize) existing.packSize = row.packSize;
+          if (row.form) existing.form = row.form;
+          await putRecord('items', existing);
+        } else {
+          const addedId = await addRecord('items', {
+            drugName: row.drugName,
+            strength: row.strength,
+            form: row.form,
+            packSize: row.packSize || 30,
+            weeklyNeed: row.weeklyNeed,
+            stockCount: 0,
+            reorderThreshold: settings.defaultThreshold,
+            snoozedUntilDelivery: false
+          });
+          itemsCache.push({
+            id: addedId,
+            drugName: row.drugName,
+            strength: row.strength,
+            form: row.form,
+            packSize: row.packSize || 30,
+            weeklyNeed: row.weeklyNeed,
+            stockCount: 0,
+            reorderThreshold: settings.defaultThreshold,
+            snoozedUntilDelivery: false
+          });
+        }
+      }
+
+      await addRecord('imports', {
+        timestamp: new Date().toISOString(),
+        fileName: pendingImport.fileName,
+        matchedCount: pendingImport.valid.length,
+        skippedCount: pendingImport.invalid.length,
+        rows: pendingImport.valid
+      });
+
+      pendingImport = null;
+      $('import-preview-area').classList.add('hidden');
+      $('import-file-input').value = '';
+      await reloadData();
+      showToast(t(settings.lang, 'importApplied'));
+    }
+
+    async function renderImportHistory() {
+      const logs = (await getAll('imports')).sort((a, b) => b.id - a.id).slice(0, 15);
+      const el = $('import-history-list');
+      if (logs.length === 0) {
+        el.innerHTML = `<div class="item-sub">No past imports yet.</div>`;
+        return;
+      }
+      el.innerHTML = logs.map((l) => `
+        <div class="list-item">
+          <div>
+            <div class="item-title">${escapeHtml(l.fileName)}</div>
+            <div class="item-sub">${new Date(l.timestamp).toLocaleString()} · ${l.matchedCount} items</div>
+          </div>
+          <button class="btn btn-sm btn-outline" data-view-imp="${l.id}">View</button>
+        </div>
+      `).join('');
+
+      el.querySelectorAll('[data-view-imp]').forEach((b) => {
+        b.onclick = () => {
+          const log = logs.find((x) => x.id === Number(b.dataset.viewImp));
+          if (!log) return;
+          openModal(`
+            <h3 style="margin-top:0;">${escapeHtml(log.fileName)}</h3>
+            <div style="max-height:55vh; overflow:auto;">
+              <table class="data-table">
+                <thead><tr><th>Drug</th><th>Strength</th><th>Weekly</th></tr></thead>
+                <tbody>${(log.rows || []).map((r) => `<tr><td>${escapeHtml(r.drugName)}</td><td>${escapeHtml(r.strength)}</td><td>${r.weeklyNeed}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>
+            <button class="btn btn-block" style="margin-top:10px;" id="imp-close">OK</button>
+          `);
+          $('imp-close').onclick = closeModal;
+        };
+      });
+    }
+
+    async function checkDailyNotification(forceTest = false) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const now = new Date();
+      const today = now.toISOString().slice(0, 10);
+      const [hh, mm] = (settings.alertTime || '08:00').split(':').map(Number);
+      const due = now.getHours() > hh || (now.getHours() === hh && now.getMinutes() >= mm);
+
+      if (!forceTest && (!due || settings.lastAlertDate === today)) return;
+
+      const low = itemsCache
+        .filter((it) => !it.snoozedUntilDelivery && getAlertLevel(it).level !== 'ok')
+        .sort((a, b) => a.stockCount - b.stockCount);
+
+      if (low.length === 0 && !forceTest) return;
+
+      const first = low[0];
+      const title = low.length > 0 ? `Order needed (${low.length})` : 'Ward Pharmacy Stock';
+      const body = first
+        ? `${first.drugName} ${first.strength} - ${first.stockCount} tablets left`
+        : 'Notifications are active and working!';
+
+      new Notification(title, { body });
+
+      if (!forceTest) {
+        settings.lastAlertDate = today;
+        await setSetting('settings', settings);
+      }
+    }
+
+    function syncSettingsUI() {
+      applyLanguage(settings.lang);
+      setupPersistentStorage();
+      $('set-lang').value = settings.lang;
+      $('set-alert-time').value = settings.alertTime;
+      $('set-threshold').value = settings.defaultThreshold;
+      $('set-safety-mode').value = settings.safetyMode;
+      $('set-safety-val').value = settings.safetyValue;
+      const updateOnline = () => {
+        $('offline-status').textContent = navigator.onLine
+          ? t(settings.lang, 'onlineMode')
+          : t(settings.lang, 'offlineReady');
+      };
+      updateOnline();
+    }
+
+    async function seedDemoItemsIfEmpty() {
+      const existing = await getAll('items');
+      if (existing.length > 0) return;
+      const samples = [
+        { drugName: 'Paracetamol', strength: '500 mg', form: 'Tablet', packSize: 20, weeklyNeed: 140, stockCount: 18, reorderThreshold: 30, snoozedUntilDelivery: false },
+        { drugName: 'Amoxicillin + Clavulanate', strength: '875/125 mg', form: 'Tablet', packSize: 14, weeklyNeed: 70, stockCount: 0, reorderThreshold: 20, snoozedUntilDelivery: false },
+        { drugName: 'Omeprazole', strength: '20 mg', form: 'Capsule', packSize: 28, weeklyNeed: 84, stockCount: 45, reorderThreshold: 25, snoozedUntilDelivery: false }
+      ];
+      for (const s of samples) await addRecord('items', s);
+    }
+
+    async function init() {
+      await openDB();
+      await seedDemoItemsIfEmpty();
+      const stored = await getSetting('settings', null);
+      settings = { ...DEFAULT_SETTINGS, ...(stored || {}) };
+      syncSettingsUI();
+
+      if (settings.pinHash) {
+        $('pin-overlay').classList.remove('hidden');
+        $('btn-pin-unlock').onclick = async () => {
+          const h = await sha256($('pin-unlock-input').value);
+          if (h === settings.pinHash) {
+            $('pin-overlay').classList.add('hidden');
+          } else {
+            $('pin-error').textContent = t(settings.lang, 'pinWrong');
+          }
+        };
+      }
+
+      const updateOnline = () => {
+        $('offline-status').textContent = navigator.onLine
+          ? t(settings.lang, 'onlineMode')
+          : t(settings.lang, 'offlineReady');
+      };
+      window.addEventListener('online', updateOnline);
+      window.addEventListener('offline', updateOnline);
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.onclick = () => navigate(btn.dataset.screen);
+      });
+
+      $('btn-home-in').onclick = () => { setScanMode('IN'); navigate('scan'); };
+      $('btn-home-out').onclick = () => { setScanMode('OUT'); navigate('scan'); };
+      $('btn-home-import').onclick = () => navigate('import');
+      $('btn-go-order-from-banner').onclick = () => navigate('order');
+      $('card-stat-order').onclick = () => navigate('order');
+
+      $('mode-btn-in').onclick = () => setScanMode('IN');
+      $('mode-btn-out').onclick = () => setScanMode('OUT');
+      setScanMode('IN');
+      $('btn-toggle-camera').onclick = startScanner;
+      $('confirm-qty').oninput = updateScanPreview;
+      $('confirm-unit-type').onchange = updateScanPreview;
+      $('btn-confirm-cancel').onclick = () => { activeScanItem = null; startScanner(); };
+      $('btn-confirm-save').onclick = () => commitScanTransaction(false);
+
+      $('scan-manual-search').oninput = (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        const box = $('scan-manual-results');
+        if (!q) { box.innerHTML = ''; return; }
+        const matchedIds = new Set(barcodesCache.filter((b) => b.code.toLowerCase().includes(q)).map((b) => b.itemId));
+        const hits = itemsCache.filter((it) =>
+          matchedIds.has(it.id) || `${it.drugName} ${it.strength}`.toLowerCase().includes(q)
+        ).slice(0, 12);
+        box.innerHTML = hits.map((it) => `
+          <div class="list-item" style="cursor:pointer;" data-man="${it.id}">
+            <div><strong>${escapeHtml(it.drugName)} ${escapeHtml(it.strength)}</strong></div>
+            <span class="badge badge-ok">${it.stockCount}</span>
+          </div>
+        `).join('');
+        box.querySelectorAll('[data-man]').forEach((row) => {
+          row.onclick = () => {
+            const item = itemsCache.find((x) => x.id === Number(row.dataset.man));
+            if (item) { stopScanner(); openScanConfirm(item); }
+          };
+        });
+      };
+
+      $('stock-search').oninput = renderStockList;
+      $('btn-add-item').onclick = () => openItemEditor(null);
+
+      $('order-show-all').onchange = renderOrderList;
+      $('btn-order-print').onclick = () => window.print();
+      $('btn-order-share').onclick = async () => {
+        const rows = getOrderRows().filter((r) => r.boxes > 0);
+        const text = rows.map((r) => `${r.item.drugName} ${r.item.strength}: ${r.boxes} boxes`).join('\n') || 'No items to order.';
+        if (navigator.share) {
+          await navigator.share({ title: 'Weekly Pharmacy Order', text }).catch(() => {});
+        } else {
+          await navigator.clipboard?.writeText(text);
+          showToast(t(settings.lang, 'copied'));
+        }
+      };
+      $('btn-order-csv').onclick = () => {
+        const rows = getOrderRows();
+        const csv = ['Drug,Strength,Weekly Need,Current Stock,Boxes to Order']
+          .concat(rows.map((r) => `"${r.item.drugName}","${r.item.strength}",${r.item.weeklyNeed || 0},${r.item.stockCount},${r.boxes}`))
+          .join('\n');
+        triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `weekly-order-${new Date().toISOString().slice(0, 10)}.csv`);
+      };
+
+      $('import-file-input').onchange = (e) => handleImportFile(e.target.files[0]);
+      $('btn-import-cancel').onclick = () => { pendingImport = null; $('import-preview-area').classList.add('hidden'); };
+      $('btn-import-confirm').onclick = confirmImport;
+
+      $('btn-save-settings').onclick = async () => {
+        settings.lang = $('set-lang').value;
+        settings.alertTime = $('set-alert-time').value || '08:00';
+        settings.defaultThreshold = Math.max(0, parseInt($('set-threshold').value, 10) || 30);
+        settings.safetyMode = $('set-safety-mode').value;
+        settings.safetyValue = Math.max(0, parseInt($('set-safety-val').value, 10) || 0);
+        await setSetting('settings', settings);
+        syncSettingsUI();
+        renderAll();
+        showToast(t(settings.lang, 'saved'));
+      };
+
+      $('btn-enable-notif').onclick = async () => {
+        if (!('Notification' in window)) {
+          alert('Notifications are not supported in this browser.');
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') await checkDailyNotification(true);
+      };
+
+      $('btn-save-pin').onclick = async () => {
+        const raw = $('set-pin-input').value.trim();
+        settings.pinHash = raw ? await sha256(raw) : '';
+        await setSetting('settings', settings);
+        $('set-pin-input').value = '';
+        showToast(t(settings.lang, 'saved'));
+      };
+
+      $('btn-backup-export').onclick = async () => {
+        const payload = await exportFullBackup();
+        triggerDownload(
+          new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+          `ward-stock-backup-${new Date().toISOString().slice(0, 10)}.json`
+        );
+      };
+
+      $('backup-file-input').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const payload = JSON.parse(await file.text());
+          await restoreFullBackup(payload);
+          const restoredSettings = await getSetting('settings', null);
+          settings = { ...DEFAULT_SETTINGS, ...(restoredSettings || {}) };
+          syncSettingsUI();
+          await reloadData();
+          showToast(t(settings.lang, 'saved'));
+        } catch (err) {
+          alert('Invalid backup file');
+        }
+        e.target.value = '';
+      };
+
+      $('toast-undo').onclick = () => {
+        if (lastUndoHistoryId) undoHistoryEntry(lastUndoHistoryId);
+        $('toast').classList.add('hidden');
+      };
+      $('modal-backdrop').onclick = (e) => {
+        if (e.target === $('modal-backdrop')) closeModal();
+      };
+
+      await reloadData();
+      // Some browsers only grant persistence after the app is installed / used; retry on install.
+      window.addEventListener('appinstalled', () => setupPersistentStorage());
+      checkDailyNotification(false);
+      setInterval(() => checkDailyNotification(false), 60000);
+    }
+
+    init();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW registration failed', err));
+      });
+    }
+  </script>
+</body>
+</html>

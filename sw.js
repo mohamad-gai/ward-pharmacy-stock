@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION whenever you upload new files.
-const VERSION = 'ward-stock-v8';
+const VERSION = 'ward-stock-v9';
 const ASSETS = [
   './',
   'index.html',

@@ -2101,7 +2101,12 @@
       }
     }
 
+    function arabicHidden() {
+      try { return localStorage.getItem('wardHideArabic') === '1'; } catch (_) { return false; }
+    }
+
     function syncSettingsUI() {
+      if (arabicHidden() && settings.lang === 'ar') settings.lang = 'he'; // e.g. after restoring a backup
       applyLanguage(settings.lang);
       setupPersistentStorage();
       updateCatalogStatus();
@@ -2134,6 +2139,16 @@
       await seedDemoItemsIfEmpty();
       const stored = await getSetting('settings', null);
       settings = { ...DEFAULT_SETTINGS, ...(stored || {}) };
+      // A link ending in ?noar hides Arabic on this device from now on (kept after install).
+      if (new URLSearchParams(location.search).has('noar')) {
+        try { localStorage.setItem('wardHideArabic', '1'); } catch (_) {}
+        history.replaceState(null, '', location.pathname);
+      }
+      if (arabicHidden()) {
+        const arOpt = document.querySelector('#set-lang option[value="ar"]');
+        if (arOpt) arOpt.remove();
+        if (settings.lang === 'ar') { settings.lang = 'he'; await setSetting('settings', settings); }
+      }
       syncSettingsUI();
 
       if (settings.pinHash) {

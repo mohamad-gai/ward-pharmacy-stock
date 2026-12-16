@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Ward Pharmacy Stock</title>
+  <script>
+    // Links that reach here by mistake (e.g. "?" sent as "%3F") are sent to the app.
+    (function () {
+      var base = '/ward-pharmacy-stock/';
+      var href = location.href;
+      try { href = decodeURIComponent(href); } catch (e) {}
+      if (location.pathname.toLowerCase().indexOf(base) === 0) {
+        location.replace(base + (/noar|\/he\b/i.test(href) ? '?noar' : ''));
+      }
+    })();
+  </script>
+</head>
+<body style="font-family:system-ui,sans-serif;text-align:center;padding:40px;">
+  <p><a href="/ward-pharmacy-stock/">Ward Pharmacy Stock</a></p>
+</body>
+</html>

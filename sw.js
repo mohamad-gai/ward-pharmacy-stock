@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION whenever you upload new files.
-const VERSION = 'ward-stock-v9';
+const VERSION = 'ward-stock-v10';
 const ASSETS = [
   './',
   'index.html',
@@ -30,14 +30,20 @@ self.addEventListener('fetch', (event) => {
 
   // Pages: network first so updates show up, fall back to cache when offline.
   if (req.mode === 'navigate') {
+    // Only the app page itself is stored as the offline copy (not he/ or 404 pages).
+    const path = new URL(req.url).pathname;
+    const scope = new URL(self.registration.scope).pathname;
+    const isApp = path === scope || path === scope + 'index.html';
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put('index.html', copy));
+          if (isApp && res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put('index.html', copy));
+          }
           return res;
         })
-        .catch(() => caches.match('index.html'))
+        .catch(() => caches.match(isApp ? 'index.html' : req).then((hit) => hit || caches.match('index.html')))
     );
     return;
   }

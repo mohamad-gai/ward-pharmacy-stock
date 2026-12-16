@@ -378,6 +378,20 @@
       </div>
 
       <div class="card">
+        <h3 style="margin-top:0;" data-i18n="bcImportTitle">Import Barcodes (Excel / CSV)</h3>
+        <div class="item-sub" data-i18n="bcImportDesc" style="margin-bottom:8px;">Links barcodes to drugs already in your stock (by name and strength). Quantities and weekly needs are not changed.</div>
+        <input type="file" id="bc-import-file-input" accept=".xlsx,.xls,.csv" />
+        <div id="bc-import-area" class="hidden" style="margin-top:12px;">
+          <div id="bc-import-summary" class="item-sub" style="font-weight:700; margin-bottom:8px;"></div>
+          <div id="bc-import-list" style="max-height:340px; overflow:auto; margin:10px 0;"></div>
+          <div class="row">
+            <button class="btn btn-secondary" style="flex:1;" id="btn-bc-import-cancel" data-i18n="cancel">Cancel</button>
+            <button class="btn" style="flex:2;" id="btn-bc-import-confirm" data-i18n="bcImportApply">Link Barcodes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
         <h3 style="margin-top:0;" data-i18n="importHistory">Import History</h3>
         <div id="import-history-list"></div>
       </div>
@@ -484,6 +498,12 @@
         historyTitle: 'Recent Transactions', undo: 'Undo', undone: 'Undone',
         importWeeklyNeed: 'Import Weekly Need (Excel / CSV)', applyImport: 'Apply Import',
         importApplied: 'Weekly needs updated', importHistory: 'Import History',
+        bcImportTitle: 'Import Barcodes (Excel / CSV)', bcImportApply: 'Link Barcodes',
+        bcImportDesc: 'Links barcodes to drugs already in your stock (by name and strength). Quantities and weekly needs are not changed.',
+        bcSummary: '{m} barcodes matched to {i} drugs · {a} need a choice · {l} already linked · {u} rows not matched',
+        bcNoColumn: 'No barcode column found. Name a column "Barcode", "ברקוד" or "باركود".',
+        bcChoose: 'Choose drug…', bcSkip: 'Skip', bcAmbiguous: 'Matches more than one drug',
+        bcUnmatched: 'Rows with no matching drug', bcDone: '{n} barcodes linked', bcNothing: 'Nothing to link',
         settingsTitle: 'Settings', language: 'Language', alertTime: 'Daily Alert Time',
         defaultThreshold: 'Default Threshold (tablets)', safetyBuffer: 'Safety Buffer',
         safetyValue: 'Buffer Value', saveSettings: 'Save Settings', securityAndBackup: 'Alerts, PIN & Backup',
@@ -515,6 +535,12 @@
         historyTitle: 'سجل الحركات الأخيرة', undo: 'تراجع', undone: 'تم التراجع',
         importWeeklyNeed: 'استيراد الاحتياج الأسبوعي (Excel / CSV)', applyImport: 'اعتماد الاستيراد',
         importApplied: 'تم تحديث الاحتياج الأسبوعي', importHistory: 'سجل الاستيرادات',
+        bcImportTitle: 'استيراد الباركودات (Excel / CSV)', bcImportApply: 'ربط الباركودات',
+        bcImportDesc: 'يربط الباركودات بالأدوية الموجودة في مخزونك (حسب الاسم والتركيز). لا يغيّر الكميات ولا الاحتياج الأسبوعي.',
+        bcSummary: '{m} باركود تطابق مع {i} دواء · {a} تحتاج اختيار · {l} مربوطة مسبقاً · {u} صف بدون تطابق',
+        bcNoColumn: 'لم يتم العثور على عمود باركود. سمِّ العمود "باركود" أو "Barcode" أو "ברקוד".',
+        bcChoose: 'اختر الدواء…', bcSkip: 'تخطي', bcAmbiguous: 'يطابق أكثر من دواء',
+        bcUnmatched: 'صفوف بدون دواء مطابق', bcDone: 'تم ربط {n} باركود', bcNothing: 'لا يوجد شيء لربطه',
         settingsTitle: 'الإعدادات', language: 'اللغة', alertTime: 'وقت التنبيه اليومي',
         defaultThreshold: 'حد التنبيه الافتراضي (حبات)', safetyBuffer: 'هامش الأمان',
         safetyValue: 'قيمة الهامش', saveSettings: 'حفظ الإعدادات', securityAndBackup: 'التنبيهات، PIN والنسخ الاحتياطي',
@@ -546,6 +572,12 @@
         historyTitle: 'תנועות אחרונות', undo: 'בטל', undone: 'בוטל',
         importWeeklyNeed: 'ייבוא צורך שבועי (Excel / CSV)', applyImport: 'החל ייבוא',
         importApplied: 'הצורך השבועי עודכן', importHistory: 'היסטוריית ייבוא',
+        bcImportTitle: 'ייבוא ברקודים (Excel / CSV)', bcImportApply: 'קשר ברקודים',
+        bcImportDesc: 'מקשר ברקודים לתרופות שכבר במלאי (לפי שם וחוזק). הכמויות והצורך השבועי לא משתנים.',
+        bcSummary: '{m} ברקודים הותאמו ל-{i} תרופות · {a} דורשים בחירה · {l} כבר מקושרים · {u} שורות ללא התאמה',
+        bcNoColumn: 'לא נמצאה עמודת ברקוד. קרא לעמודה "ברקוד" או "Barcode".',
+        bcChoose: 'בחר תרופה…', bcSkip: 'דלג', bcAmbiguous: 'מתאים ליותר מתרופה אחת',
+        bcUnmatched: 'שורות ללא תרופה מתאימה', bcDone: '{n} ברקודים קושרו', bcNothing: 'אין מה לקשר',
         settingsTitle: 'הגדרות', language: 'שפה', alertTime: 'שעת התראה יומית',
         defaultThreshold: 'סף ברירת מחדל (כדורים)', safetyBuffer: 'מרווח ביטחון',
         safetyValue: 'ערך מרווח', saveSettings: 'שמור הגדרות', securityAndBackup: 'התראות, PIN וגיבוי',
@@ -772,6 +804,12 @@
       $('modal-body').innerHTML = '';
     }
 
+    // GS1 DataMatrix carries a 14-digit GTIN ("0" + EAN-13). Store/compare the 13-digit form.
+    function normGtin(code) {
+      const c = String(code || '').trim();
+      return /^0\d{13}$/.test(c) ? c.slice(1) : c;
+    }
+
     function parseBarcodePayload(raw) {
       let code = String(raw || '').trim();
       let expiry = '';
@@ -779,7 +817,7 @@
       code = code.replace(/^\]d2|^\]C1/i, '');
       const gs1 = code.match(/^01(\d{14})(.*)/);
       if (gs1) {
-        code = gs1[1];
+        code = normGtin(gs1[1]);
         const rest = gs1[2].replace(/\x1d/g, '');
         const expMatch = rest.match(/17(\d{6})/);
         if (expMatch) {
@@ -920,7 +958,7 @@
                 · ${t(settings.lang, 'packLbl')}: ${it.packSize}
                 · ${t(settings.lang, 'weeklyNeedLbl')}: ${it.weeklyNeed || 0}
               </div>
-              ${codes.length ? `<div class="item-sub">Barcodes: ${codes.map(escapeHtml).join(', ')}</div>` : ''}
+              ${codes.length ? `<div class="item-sub" style="direction:ltr; text-align:start;">Barcodes: ${codes.slice(0, 3).map(escapeHtml).join(', ')}${codes.length > 3 ? ` +${codes.length - 3}` : ''}</div>` : ''}
             </div>
             <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
               <span class="badge ${badgeCls}">${t(settings.lang, 'status' + level.charAt(0).toUpperCase() + level.slice(1))}</span>
@@ -1257,7 +1295,8 @@
       stopScanner();
 
       const parsed = parseBarcodePayload(rawValue);
-      const link = barcodesCache.find((b) => b.code === parsed.code || b.code === rawValue.trim());
+      const want = normGtin(parsed.code);
+      const link = barcodesCache.find((b) => normGtin(b.code) === want || b.code === rawValue.trim());
       if (link) {
         const item = itemsCache.find((it) => it.id === link.itemId);
         if (item) {
@@ -1456,18 +1495,26 @@
       });
     }
 
+    // Reads the first sheet of an Excel file, or a CSV as UTF-8 text (keeps Arabic/Hebrew headers intact).
+    async function readSheetRows(file) {
+      const isCsv = /\.csv$/i.test(file.name);
+      if (window.XLSX) {
+        const wb = isCsv
+          ? window.XLSX.read((await file.text()).replace(/^\uFEFF/, ''), { type: 'string' })
+          : window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        return window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      }
+      if (isCsv) return parseCsvFallback(await file.text());
+      throw new Error('parser unavailable');
+    }
+
     async function handleImportFile(file) {
       if (!file) return;
       let rows = [];
-      if (window.XLSX) {
-        const buf = await file.arrayBuffer();
-        const wb = window.XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        rows = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
-      } else if (file.name.toLowerCase().endsWith('.csv')) {
-        rows = parseCsvFallback(await file.text());
-      } else {
-        alert('CSV/Excel parser unavailable');
+      try {
+        rows = await readSheetRows(file);
+      } catch (err) {
+        alert('CSV/Excel: ' + (err && err.message ? err.message : err));
         return;
       }
 
@@ -1601,6 +1648,188 @@
       $('import-file-input').value = '';
       await reloadData();
       showToast(t(settings.lang, 'importApplied'));
+    }
+
+    // ---------- Barcode import ----------
+    let pendingBcImport = null;
+
+    function tf(key, vars) {
+      return t(settings.lang, key).replace(/\{(\w+)\}/g, (_, k) => (vars && vars[k] != null ? vars[k] : ''));
+    }
+
+    function bcTokens(s) {
+      return String(s || '').toLowerCase().split(/[^0-9a-z\u0590-\u05ff\u0600-\u06ff]+/).filter((w) => w.length >= 2 && !/^\d+$/.test(w));
+    }
+
+    function bcNumbers(s) {
+      return (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((n) => String(parseFloat(n.replace(',', '.')))).sort();
+    }
+
+    function bcFormGroup(s) {
+      const f = String(s || '').toLowerCase();
+      if (/inject|infus|vial|ampou|ampul|הזרק|אינפוז|حقن/.test(f)) return 'inj';
+      if (/suppositor|פתיל|נר|تحامي|لبوس/.test(f)) return 'supp';
+      if (/granul|powder|sachet|stick pack|גרגר|גרנול|אבקה|حبيبات|بودرة|مسحوق|أكياس/.test(f)) return 'powder';
+      if (/inhal|spray|aerosol|משאף|תרסיס|بخاخ|استنشاق/.test(f)) return 'inhal';
+      if (/patch|מדבקה|لصقة/.test(f)) return 'patch';
+      if (/syrup|suspens|solution|liquid|drops|elixir|סירופ|תרחיף|תמיס|טיפות|شراب|معلق|محلول|قطرات/.test(f)) return 'liquid';
+      if (/cream|ointment|gel|lotion|קרם|משחה|ג'ל|كريم|مرهم/.test(f)) return 'topical';
+      if (/capsule|קפסול|كبسول/.test(f)) return 'cap';
+      if (/tablet|caplet|\btab|טבלי|קפלי|أقراص|حبوب|قرص/.test(f)) return 'tab';
+      return '';
+    }
+
+    function bcItemMatches(item, row) {
+      const itemTokens = bcTokens(item.drugName);
+      if (!itemTokens.length) return false;
+      const hay = bcTokens(row.text);
+      const nameOk = itemTokens.every((w) => hay.some((h) => h === w || (w.length >= 5 && h.length >= 5 && (h.startsWith(w.slice(0, 6)) || w.startsWith(h.slice(0, 6))))));
+      if (!nameOk) return false;
+      const want = bcNumbers(item.strength);
+      if (want.length) {
+        const got = bcNumbers(row.strength || row.name);
+        if (got.length && got.join('|') !== want.join('|')) return false;
+      }
+      const fi = bcFormGroup(item.form);
+      const fr = bcFormGroup(row.form);
+      if (fi && fr && fi !== fr && !(fi === 'tab' && fr === 'cap') && !(fi === 'cap' && fr === 'tab')) return false;
+      return true;
+    }
+
+    async function handleBarcodeImportFile(file) {
+      if (!file) return;
+      let rows = [];
+      try {
+        rows = await readSheetRows(file);
+      } catch (err) {
+        alert('Could not read file: ' + (err && err.message ? err.message : err));
+        return;
+      }
+      if (!rows.length) { alert(t(settings.lang, 'bcNothing')); return; }
+
+      const headers = Object.keys(rows[0]);
+      const colCode = findColumn(headers, ['barcode', 'barkod', 'gtin', 'ean', 'ברקוד', 'باركود', 'الباركود']);
+      if (!colCode) { alert(t(settings.lang, 'bcNoColumn')); return; }
+      const colName = findColumn(headers, ['drug name', 'drug', 'trade name', 'name', 'medicine', 'item', 'שם התרופה', 'שם', 'اسم الدواء', 'الدواء']);
+      const colIngr = findColumn(headers, ['active ingredient', 'ingredient', 'generic', 'חומר פעיל', 'المادة الفعالة']);
+      const colStr = findColumn(headers, ['strength', 'dosage', 'dose', 'חוזק', 'מינון', 'التركيز']);
+      const colForm = findColumn(headers, ['form', 'dosage form', 'צורת מינון', 'الشكل']);
+      const colPack = findColumn(headers, ['pack', 'pack size', 'quantity', 'אריזה', 'العبوة']);
+      // Columns used for name matching: everything descriptive, not codes/prices/companies.
+      const skipCol = /holder|manufact|owner|company|price|reg|rx|otc|basket|בסל|מחיר|יצרן|בעל|سعر|شركة/;
+      const textCols = headers.filter((h) => h !== colCode && h !== colPack && h !== colStr && !skipCol.test(normCol(h)));
+
+      const linked = new Map(barcodesCache.map((b) => [normGtin(b.code), b.itemId]));
+      const byCode = new Map();
+      const unmatched = [];
+      let alreadyLinked = 0;
+
+      for (const r of rows) {
+        const code = normGtin(String(r[colCode] || '').replace(/\s+/g, ''));
+        if (!/^\d{6,14}$/.test(code) || byCode.has(code)) continue;
+        const row = {
+          code,
+          name: String(colName ? r[colName] : '').trim(),
+          strength: String(colStr ? r[colStr] : '').trim(),
+          form: String(colForm ? r[colForm] : '').trim(),
+          pack: String(colPack ? r[colPack] : '').trim(),
+          text: textCols.map((h) => r[h]).join(' ')
+        };
+        if (linked.has(code)) { alreadyLinked++; continue; }
+        const matches = itemsCache.filter((it) => bcItemMatches(it, row));
+        if (!matches.length) { unmatched.push(row); continue; }
+        byCode.set(code, { row, itemIds: matches.map((m) => m.id), chosen: matches.length === 1 ? matches[0].id : null });
+      }
+
+      pendingBcImport = { fileName: file.name, entries: [...byCode.values()], unmatched, alreadyLinked };
+      renderBarcodeImportPreview();
+    }
+
+    function renderBarcodeImportPreview() {
+      const P = pendingBcImport;
+      if (!P) return;
+      $('bc-import-area').classList.remove('hidden');
+      const single = P.entries.filter((e) => e.itemIds.length === 1);
+      const multi = P.entries.filter((e) => e.itemIds.length > 1);
+      $('bc-import-summary').textContent = P.fileName + ': ' + tf('bcSummary', {
+        m: single.length, i: new Set(single.map((e) => e.chosen)).size, a: multi.length, l: P.alreadyLinked, u: P.unmatched.length
+      });
+
+      const itemLabel = (it) => [`${it.drugName} ${it.strength || ''}`.trim(), it.form, it.packSize ? `× ${it.packSize}` : ''].filter(Boolean).join(' · ');
+      const rowLabel = (r) => [r.name, r.strength, r.pack].filter(Boolean).join(' · ');
+      let html = '';
+
+      for (const it of itemsCache) {
+        const mine = single.filter((e) => e.chosen === it.id);
+        if (!mine.length) continue;
+        html += `
+          <details class="card" style="padding:10px; margin-bottom:8px;">
+            <summary style="cursor:pointer;"><strong>${escapeHtml(itemLabel(it))}</strong> <span class="item-sub">(${mine.length})</span></summary>
+            <div style="margin-top:6px;">
+              ${mine.map((e) => `
+                <label class="item-sub" style="display:flex; gap:8px; align-items:center; padding:3px 0;">
+                  <input type="checkbox" data-bc-keep="${e.row.code}" checked />
+                  <span style="direction:ltr;">${escapeHtml(e.row.code)}</span>
+                  <span>${escapeHtml(rowLabel(e.row))}</span>
+                </label>`).join('')}
+            </div>
+          </details>`;
+      }
+
+      if (multi.length) {
+        html += `<div class="item-title" style="margin:10px 0 6px;">${t(settings.lang, 'bcAmbiguous')}</div>`;
+        html += multi.map((e) => `
+          <div class="card" style="padding:10px; margin-bottom:8px; background:var(--warn-bg);">
+            <div class="item-sub"><span style="direction:ltr;">${escapeHtml(e.row.code)}</span> · ${escapeHtml(rowLabel(e.row))}</div>
+            <select data-bc-choose="${e.row.code}" style="margin-top:6px; width:100%;">
+              <option value="">${t(settings.lang, 'bcSkip')}</option>
+              ${e.itemIds.map((id) => { const it = itemsCache.find((x) => x.id === id); return `<option value="${id}">${escapeHtml(itemLabel(it))}</option>`; }).join('')}
+            </select>
+          </div>`).join('');
+      }
+
+      if (P.unmatched.length) {
+        const shown = P.unmatched.slice(0, 50);
+        html += `
+          <details style="margin-top:8px;">
+            <summary class="item-sub" style="cursor:pointer;">${t(settings.lang, 'bcUnmatched')} (${P.unmatched.length})</summary>
+            <div class="item-sub" style="margin-top:6px;">
+              ${shown.map((r) => `<div><span style="direction:ltr;">${escapeHtml(r.code)}</span> · ${escapeHtml(rowLabel(r))}</div>`).join('')}
+              ${P.unmatched.length > shown.length ? `<div>… +${P.unmatched.length - shown.length}</div>` : ''}
+            </div>
+          </details>`;
+      }
+
+      $('bc-import-list').innerHTML = html || `<div class="item-sub">${t(settings.lang, 'bcNothing')}</div>`;
+      $('bc-import-list').querySelectorAll('[data-bc-choose]').forEach((sel) => {
+        sel.onchange = () => {
+          const e = P.entries.find((x) => x.row.code === sel.dataset.bcChoose);
+          if (e) e.chosen = sel.value ? Number(sel.value) : null;
+        };
+      });
+    }
+
+    async function confirmBarcodeImport() {
+      const P = pendingBcImport;
+      if (!P) return;
+      const unchecked = new Set([...$('bc-import-list').querySelectorAll('[data-bc-keep]')].filter((c) => !c.checked).map((c) => c.dataset.bcKeep));
+      const now = new Date().toISOString();
+      let n = 0;
+      for (const e of P.entries) {
+        if (!e.chosen || unchecked.has(e.row.code)) continue;
+        await putRecord('barcodes', { code: e.row.code, itemId: e.chosen, createdAt: now, source: 'import', label: [e.row.name, e.row.pack].filter(Boolean).join(' · ') });
+        n++;
+      }
+      cancelBarcodeImport();
+      await reloadData();
+      showToast(n ? tf('bcDone', { n }) : t(settings.lang, 'bcNothing'));
+    }
+
+    function cancelBarcodeImport() {
+      pendingBcImport = null;
+      $('bc-import-area').classList.add('hidden');
+      $('bc-import-list').innerHTML = '';
+      $('bc-import-file-input').value = '';
     }
 
     async function renderImportHistory() {
@@ -1789,6 +2018,9 @@
       $('import-file-input').onchange = (e) => handleImportFile(e.target.files[0]);
       $('btn-import-cancel').onclick = () => { pendingImport = null; $('import-preview-area').classList.add('hidden'); };
       $('btn-import-confirm').onclick = confirmImport;
+      $('bc-import-file-input').onchange = (e) => handleBarcodeImportFile(e.target.files[0]);
+      $('btn-bc-import-confirm').onclick = confirmBarcodeImport;
+      $('btn-bc-import-cancel').onclick = cancelBarcodeImport;
 
       $('btn-save-settings').onclick = async () => {
         settings.lang = $('set-lang').value;

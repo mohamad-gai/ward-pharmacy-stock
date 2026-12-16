@@ -1,11 +1,12 @@
 // Offline cache for the app shell. Bump VERSION whenever you upload new files.
-const VERSION = 'ward-stock-v6';
+const VERSION = 'ward-stock-v7';
 const ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
   'vendor/xlsx.full.min.js',
   'vendor/html5-qrcode.min.js',
+  'catalog/drugs.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png'

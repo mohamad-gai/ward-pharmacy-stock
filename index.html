@@ -381,6 +381,7 @@
         <h3 style="margin-top:0;" data-i18n="bcImportTitle">Import Barcodes (Excel / CSV)</h3>
         <div class="item-sub" data-i18n="bcImportDesc" style="margin-bottom:8px;">Links barcodes to drugs already in your stock (by name and strength). Quantities and weekly needs are not changed.</div>
         <input type="file" id="bc-import-file-input" accept=".xlsx,.xls,.csv" />
+        <div id="catalog-status" class="item-sub" style="margin-top:8px;"></div>
         <div id="bc-import-area" class="hidden" style="margin-top:12px;">
           <div id="bc-import-summary" class="item-sub" style="font-weight:700; margin-bottom:8px;"></div>
           <div id="bc-import-list" style="max-height:340px; overflow:auto; margin:10px 0;"></div>
@@ -504,6 +505,9 @@
         bcNoColumn: 'No barcode column found. Name a column "Barcode", "ברקוד" or "باركود".',
         bcChoose: 'Choose drug…', bcSkip: 'Skip', bcAmbiguous: 'Matches more than one drug',
         bcUnmatched: 'Rows with no matching drug', bcDone: '{n} barcodes linked', bcNothing: 'Nothing to link',
+        catFound: 'Found in drug catalog', catAdd: 'Add to stock', catSuggested: 'Suggested',
+        catStatus: 'Drug catalog: {n} barcodes (Ministry of Health registry, {d}). Unknown scans are looked up here.',
+        catLookup: 'Look up barcode', catNotFound: 'Not in the drug catalog.',
         settingsTitle: 'Settings', language: 'Language', alertTime: 'Daily Alert Time',
         defaultThreshold: 'Default Threshold (tablets)', safetyBuffer: 'Safety Buffer',
         safetyValue: 'Buffer Value', saveSettings: 'Save Settings', securityAndBackup: 'Alerts, PIN & Backup',
@@ -541,6 +545,9 @@
         bcNoColumn: 'لم يتم العثور على عمود باركود. سمِّ العمود "باركود" أو "Barcode" أو "ברקוד".',
         bcChoose: 'اختر الدواء…', bcSkip: 'تخطي', bcAmbiguous: 'يطابق أكثر من دواء',
         bcUnmatched: 'صفوف بدون دواء مطابق', bcDone: 'تم ربط {n} باركود', bcNothing: 'لا يوجد شيء لربطه',
+        catFound: 'موجود في دليل الأدوية', catAdd: 'إضافة للمخزون', catSuggested: 'مقترح',
+        catStatus: 'دليل الأدوية: {n} باركود (مأجر وزارة الصحة، {d}). الباركود غير المعروف يُبحث عنه هنا.',
+        catLookup: 'بحث عن الباركود', catNotFound: 'غير موجود في دليل الأدوية.',
         settingsTitle: 'الإعدادات', language: 'اللغة', alertTime: 'وقت التنبيه اليومي',
         defaultThreshold: 'حد التنبيه الافتراضي (حبات)', safetyBuffer: 'هامش الأمان',
         safetyValue: 'قيمة الهامش', saveSettings: 'حفظ الإعدادات', securityAndBackup: 'التنبيهات، PIN والنسخ الاحتياطي',
@@ -578,6 +585,9 @@
         bcNoColumn: 'לא נמצאה עמודת ברקוד. קרא לעמודה "ברקוד" או "Barcode".',
         bcChoose: 'בחר תרופה…', bcSkip: 'דלג', bcAmbiguous: 'מתאים ליותר מתרופה אחת',
         bcUnmatched: 'שורות ללא תרופה מתאימה', bcDone: '{n} ברקודים קושרו', bcNothing: 'אין מה לקשר',
+        catFound: 'נמצא במאגר התרופות', catAdd: 'הוסף למלאי', catSuggested: 'מוצע',
+        catStatus: 'מאגר תרופות: {n} ברקודים (מאגר משרד הבריאות, {d}). ברקוד לא מוכר נבדק כאן.',
+        catLookup: 'חפש ברקוד', catNotFound: 'לא נמצא במאגר התרופות.',
         settingsTitle: 'הגדרות', language: 'שפה', alertTime: 'שעת התראה יומית',
         defaultThreshold: 'סף ברירת מחדל (כדורים)', safetyBuffer: 'מרווח ביטחון',
         safetyValue: 'ערך מרווח', saveSettings: 'שמור הגדרות', securityAndBackup: 'התראות, PIN וגיבוי',
@@ -979,19 +989,20 @@
       });
     }
 
-    function openItemEditor(item = null, prefillBarcode = null) {
+    function openItemEditor(item = null, prefillBarcode = null, prefill = null, scanInfo = null) {
       const isNew = !item;
       const it = item || {
         drugName: '', strength: '', form: 'Tablet', packSize: 30,
-        weeklyNeed: 0, stockCount: 0, reorderThreshold: settings.defaultThreshold
+        weeklyNeed: 0, stockCount: 0, reorderThreshold: settings.defaultThreshold,
+        ...(prefill || {})
       };
 
       openModal(`
         <h3 style="margin-top:0;">${isNew ? t(settings.lang, 'addItem') : t(settings.lang, 'edit')}</h3>
-        <div class="field"><label>${t(settings.lang, 'drugName')}</label><input id="ed-name" value="${escapeHtml(it.drugName)}" /></div>
+        <div class="field"><label>${t(settings.lang, 'drugName')}</label><input id="ed-name" dir="auto" value="${escapeHtml(it.drugName)}" /></div>
         <div class="row">
-          <div class="field"><label>${t(settings.lang, 'strength')}</label><input id="ed-strength" value="${escapeHtml(it.strength)}" /></div>
-          <div class="field"><label>${t(settings.lang, 'form')}</label><input id="ed-form" value="${escapeHtml(it.form || '')}" /></div>
+          <div class="field"><label>${t(settings.lang, 'strength')}</label><input id="ed-strength" dir="auto" value="${escapeHtml(it.strength)}" /></div>
+          <div class="field"><label>${t(settings.lang, 'form')}</label><input id="ed-form" dir="auto" value="${escapeHtml(it.form || '')}" /></div>
         </div>
         <div class="row">
           <div class="field"><label>${t(settings.lang, 'packSize')}</label><input type="number" min="1" id="ed-pack" value="${it.packSize}" /></div>
@@ -1032,13 +1043,13 @@
         };
         const newId = await putRecord('items', saved);
         if (prefillBarcode) {
-          await putRecord('barcodes', { code: prefillBarcode, itemId: isNew ? newId : saved.id, createdAt: new Date().toISOString() });
+          await putRecord('barcodes', { code: prefillBarcode, itemId: isNew ? newId : saved.id, createdAt: new Date().toISOString(), ...(prefill ? { source: 'catalog' } : {}) });
         }
         closeModal();
         await reloadData();
         if (prefillBarcode) {
           const created = itemsCache.find((x) => x.id === (isNew ? newId : saved.id));
-          if (created) openScanConfirm(created);
+          if (created) openScanConfirm(created, (scanInfo && scanInfo.expiry) || '', (scanInfo && scanInfo.batch) || '');
         }
       };
     }
@@ -1281,10 +1292,11 @@
         camStream = null;
       }
       if (html5QrInstance) {
-        html5QrInstance.stop().catch(() => {}).finally(() => {
-          try { html5QrInstance.clear(); } catch (_) {}
-          html5QrInstance = null;
-        });
+        const inst = html5QrInstance;
+        html5QrInstance = null;
+        const done = () => { try { inst.clear(); } catch (_) {} };
+        // stop() throws synchronously when the camera never started (e.g. permission denied).
+        try { inst.stop().catch(() => {}).finally(done); } catch (_) { done(); }
       }
     }
 
@@ -1311,6 +1323,7 @@
       openModal(`
         <h3 style="margin-top:0;">${t(settings.lang, 'newBarcodeTitle')}</h3>
         <div class="item-sub" style="margin-bottom:8px;"><code>${escapeHtml(code)}</code></div>
+        <div id="link-catalog"></div>
         <p class="item-sub">${t(settings.lang, 'newBarcodeDesc')}</p>
         <input type="search" id="link-search" placeholder="${t(settings.lang, 'searchPlaceholder')}" style="margin-bottom:8px;" />
         <div id="link-list" style="max-height:200px; overflow:auto; margin-bottom:10px;"></div>
@@ -1318,12 +1331,16 @@
         <button class="btn btn-secondary btn-block" style="margin-top:8px;" id="btn-link-cancel">${t(settings.lang, 'cancel')}</button>
       `);
 
+      let suggested = new Set();
       const renderLinkList = () => {
         const q = ($('link-search').value || '').toLowerCase();
-        const matches = itemsCache.filter((it) => `${it.drugName} ${it.strength}`.toLowerCase().includes(q));
+        const matches = itemsCache
+          .filter((it) => `${it.drugName} ${it.strength}`.toLowerCase().includes(q))
+          .sort((a, b) => (suggested.has(b.id) ? 1 : 0) - (suggested.has(a.id) ? 1 : 0));
         $('link-list').innerHTML = matches.map((it) => `
           <div class="list-item" style="cursor:pointer;" data-pick="${it.id}">
-            <div><strong>${escapeHtml(it.drugName)} ${escapeHtml(it.strength)}</strong></div>
+            <div><strong>${escapeHtml(it.drugName)} ${escapeHtml(it.strength)}</strong>
+              ${suggested.has(it.id) ? `<span class="badge badge-ok" style="margin-inline-start:6px;">${t(settings.lang, 'catSuggested')}</span>` : ''}</div>
             <span class="badge badge-ok">${it.stockCount}</span>
           </div>
         `).join('');
@@ -1339,7 +1356,31 @@
       };
       renderLinkList();
       $('link-search').oninput = renderLinkList;
-      $('btn-link-create').onclick = () => { closeModal(); openItemEditor(null, code); };
+      $('btn-link-create').onclick = () => { closeModal(); openItemEditor(null, code, null, { expiry, batch }); };
+
+      catalogLookup(code).then((entry) => {
+        const box = $('link-catalog');
+        if (!box) return; // modal already closed
+        if (!entry) {
+          box.innerHTML = catalogMap ? `<div class="item-sub" style="margin-bottom:8px;">${t(settings.lang, 'catNotFound')}</div>` : '';
+          return;
+        }
+        const lang = settings.lang;
+        const title = (lang === 'he' && entry.nameHe) ? entry.nameHe : entry.name;
+        const form = (lang === 'he' && entry.formHe) ? entry.formHe : entry.form;
+        box.innerHTML = `
+          <div class="card" style="padding:12px; margin-bottom:10px; border:2px solid var(--primary);">
+            <div class="item-sub" style="font-weight:700; color:var(--primary);">📖 ${t(settings.lang, 'catFound')}</div>
+            <div class="item-title" style="margin:4px 0;">${escapeHtml(title)}</div>
+            <div class="item-sub" style="direction:ltr; text-align:start;">${escapeHtml([entry.ingr, entry.strength].filter(Boolean).join(' · '))}</div>
+            <div class="item-sub">${escapeHtml([form, entry.pack].filter(Boolean).join(' · '))}</div>
+            <button class="btn btn-block" style="margin-top:8px;" id="btn-cat-add">${t(settings.lang, 'catAdd')}</button>
+          </div>`;
+        $('btn-cat-add').onclick = () => { closeModal(); openItemEditor(null, code, catalogToItem(entry), { expiry, batch }); };
+        suggested = new Set(itemsCache.filter((it) => bcItemMatches(it, entry)).map((it) => it.id));
+        if (suggested.size) renderLinkList();
+        $('btn-link-create').classList.add('btn-secondary');
+      });
       $('btn-link-cancel').onclick = () => { closeModal(); startScanner(); };
     }
 
@@ -1650,6 +1691,63 @@
       showToast(t(settings.lang, 'importApplied'));
     }
 
+    // ---------- Drug catalog (catalog/drugs.json, built by tools/build_catalog.py) ----------
+    let catalogPromise = null;
+    let catalogMap = null;
+    let catalogMeta = null;
+
+    function loadCatalog() {
+      if (!catalogPromise) {
+        catalogPromise = fetch('catalog/drugs.json')
+          .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then((d) => {
+            catalogMap = new Map(d.rows.map((r) => [r[0], r]));
+            catalogMeta = { date: d.date, count: d.count, forms: d.forms };
+            updateCatalogStatus();
+            return catalogMap;
+          })
+          .catch((err) => { console.warn('Drug catalog unavailable', err); catalogPromise = null; return null; });
+      }
+      return catalogPromise;
+    }
+
+    function updateCatalogStatus() {
+      const el = $('catalog-status');
+      if (el && catalogMeta) el.textContent = '📖 ' + tf('catStatus', { n: catalogMeta.count.toLocaleString(), d: catalogMeta.date });
+    }
+
+    async function catalogLookup(code) {
+      const map = await loadCatalog();
+      const r = map && map.get(normGtin(code));
+      if (!r) return null;
+      const f = catalogMeta.forms[r[5]] || ['', ''];
+      return {
+        code: r[0], name: r[1], nameHe: r[2], ingr: r[3], strength: r[4], form: f[0], formHe: f[1], pack: r[6],
+        text: [r[1], r[2], r[3]].join(' ')
+      };
+    }
+
+    function titleCase(s) {
+      return String(s || '').toLowerCase().replace(/(^|[\s+\-/(])([a-z])/g, (m, p, c) => p + c.toUpperCase());
+    }
+
+    function catalogToItem(entry) {
+      const strength = String(entry.strength || '')
+        .replace(/\bMCG\b/g, 'mcg').replace(/\bMG\b/g, 'mg').replace(/\bML\b/g, 'ml').replace(/\bG\b/g, 'g');
+      const pack = String(entry.pack || '');
+      let packSize = 1;
+      const mult = pack.match(/(\d+)\s*x\s*(\d+)\s*(tablet|caplet|capsule|suppositor|sachet|stick|ampoule|ampule|vial|patch|lozenge|dose)/i);
+      const units = pack.match(/(\d+)\s*(tablet|caplet|capsule|suppositor|sachet|stick|ampoule|ampule|vial|patch|lozenge|dose|pre-?filled|syringe|pen)/i);
+      if (mult) packSize = Number(mult[1]) * Number(mult[2]);
+      else if (units) packSize = Number(units[1]);
+      return {
+        drugName: titleCase(entry.ingr) || titleCase(entry.name),
+        strength,
+        form: titleCase(entry.form) || 'Tablet',
+        packSize: Math.max(1, packSize || 1)
+      };
+    }
+
     // ---------- Barcode import ----------
     let pendingBcImport = null;
 
@@ -1900,6 +1998,7 @@
     function syncSettingsUI() {
       applyLanguage(settings.lang);
       setupPersistentStorage();
+      updateCatalogStatus();
       $('set-lang').value = settings.lang;
       $('set-alert-time').value = settings.alertTime;
       $('set-threshold').value = settings.defaultThreshold;
@@ -1978,12 +2077,19 @@
         const hits = itemsCache.filter((it) =>
           matchedIds.has(it.id) || `${it.drugName} ${it.strength}`.toLowerCase().includes(q)
         ).slice(0, 12);
-        box.innerHTML = hits.map((it) => `
+        const typedCode = /^\d{8,14}$/.test(q) && !barcodesCache.some((b) => normGtin(b.code) === normGtin(q));
+        box.innerHTML = (typedCode ? `
+          <div class="list-item" style="cursor:pointer;" id="man-lookup">
+            <div><strong>🔎 ${t(settings.lang, 'catLookup')}</strong> <span style="direction:ltr;">${escapeHtml(q)}</span></div>
+          </div>` : '') + hits.map((it) => `
           <div class="list-item" style="cursor:pointer;" data-man="${it.id}">
             <div><strong>${escapeHtml(it.drugName)} ${escapeHtml(it.strength)}</strong></div>
             <span class="badge badge-ok">${it.stockCount}</span>
           </div>
         `).join('');
+        if ($('man-lookup')) {
+          $('man-lookup').onclick = () => { stopScanner(); isScanningLocked = false; e.target.value = ''; box.innerHTML = ''; handleScannedRaw(q); };
+        }
         box.querySelectorAll('[data-man]').forEach((row) => {
           row.onclick = () => {
             const item = itemsCache.find((x) => x.id === Number(row.dataset.man));
@@ -2087,6 +2193,7 @@
       await reloadData();
       // Some browsers only grant persistence after the app is installed / used; retry on install.
       window.addEventListener('appinstalled', () => setupPersistentStorage());
+      loadCatalog();
       checkDailyNotification(false);
       setInterval(() => checkDailyNotification(false), 60000);
     }

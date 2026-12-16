@@ -330,6 +330,7 @@
           <input type="search" id="stock-search" style="flex:1;" placeholder="Search medication..." />
           <button class="btn" id="btn-add-item" data-i18n="addItem">+ Add</button>
         </div>
+        <button class="btn btn-outline btn-block" style="margin-top:8px;" id="btn-open-catalog" data-i18n="catOpen">📖 Drug Catalog</button>
       </div>
       <div class="card">
         <div id="stock-list"></div>
@@ -508,6 +509,10 @@
         catFound: 'Found in drug catalog', catAdd: 'Add to stock', catSuggested: 'Suggested',
         catStatus: 'Drug catalog: {n} barcodes (Ministry of Health registry, {d}). Unknown scans are looked up here.',
         catLookup: 'Look up barcode', catNotFound: 'Not in the drug catalog.',
+        catOpen: '📖 Drug Catalog', catTitle: 'Drug Catalog', catSearch: 'Name, active ingredient or barcode…',
+        catResults: '{n} results', catShowing: 'Showing first {n} — type more to narrow down.',
+        catInStock: 'In stock', catLoading: 'Loading catalog…', catError: 'Could not load the catalog. Check the connection and try again.',
+        catHint: 'Search {n} drug packages from the Ministry of Health registry. Tap a drug to add it to your stock.', close: 'Close',
         settingsTitle: 'Settings', language: 'Language', alertTime: 'Daily Alert Time',
         defaultThreshold: 'Default Threshold (tablets)', safetyBuffer: 'Safety Buffer',
         safetyValue: 'Buffer Value', saveSettings: 'Save Settings', securityAndBackup: 'Alerts, PIN & Backup',
@@ -548,6 +553,10 @@
         catFound: 'موجود في دليل الأدوية', catAdd: 'إضافة للمخزون', catSuggested: 'مقترح',
         catStatus: 'دليل الأدوية: {n} باركود (مأجر وزارة الصحة، {d}). الباركود غير المعروف يُبحث عنه هنا.',
         catLookup: 'بحث عن الباركود', catNotFound: 'غير موجود في دليل الأدوية.',
+        catOpen: '📖 دليل الأدوية', catTitle: 'دليل الأدوية', catSearch: 'الاسم أو المادة الفعالة أو الباركود…',
+        catResults: '{n} نتيجة', catShowing: 'عرض أول {n} — اكتب أكثر لتضييق البحث.',
+        catInStock: 'في المخزون', catLoading: 'جاري تحميل الدليل…', catError: 'تعذّر تحميل الدليل. تأكد من الاتصال وحاول مرة أخرى.',
+        catHint: 'ابحث في {n} عبوة دواء من مأجر وزارة الصحة. اضغط على الدواء لإضافته للمخزون.', close: 'إغلاق',
         settingsTitle: 'الإعدادات', language: 'اللغة', alertTime: 'وقت التنبيه اليومي',
         defaultThreshold: 'حد التنبيه الافتراضي (حبات)', safetyBuffer: 'هامش الأمان',
         safetyValue: 'قيمة الهامش', saveSettings: 'حفظ الإعدادات', securityAndBackup: 'التنبيهات، PIN والنسخ الاحتياطي',
@@ -588,6 +597,10 @@
         catFound: 'נמצא במאגר התרופות', catAdd: 'הוסף למלאי', catSuggested: 'מוצע',
         catStatus: 'מאגר תרופות: {n} ברקודים (מאגר משרד הבריאות, {d}). ברקוד לא מוכר נבדק כאן.',
         catLookup: 'חפש ברקוד', catNotFound: 'לא נמצא במאגר התרופות.',
+        catOpen: '📖 מאגר תרופות', catTitle: 'מאגר תרופות', catSearch: 'שם, חומר פעיל או ברקוד…',
+        catResults: '{n} תוצאות', catShowing: 'מוצגות {n} הראשונות — הקלד עוד כדי לצמצם.',
+        catInStock: 'במלאי', catLoading: 'טוען מאגר…', catError: 'לא ניתן לטעון את המאגר. בדוק חיבור ונסה שוב.',
+        catHint: 'חפש ב-{n} אריזות תרופות ממאגר משרד הבריאות. הקש על תרופה כדי להוסיף למלאי.', close: 'סגור',
         settingsTitle: 'הגדרות', language: 'שפה', alertTime: 'שעת התראה יומית',
         defaultThreshold: 'סף ברירת מחדל (כדורים)', safetyBuffer: 'מרווח ביטחון',
         safetyValue: 'ערך מרווח', saveSettings: 'שמור הגדרות', securityAndBackup: 'התראות, PIN וגיבוי',
@@ -1047,7 +1060,7 @@
         }
         closeModal();
         await reloadData();
-        if (prefillBarcode) {
+        if (prefillBarcode && scanInfo) {
           const created = itemsCache.find((x) => x.id === (isNew ? newId : saved.id));
           if (created) openScanConfirm(created, (scanInfo && scanInfo.expiry) || '', (scanInfo && scanInfo.batch) || '');
         }
@@ -1748,6 +1761,99 @@
       };
     }
 
+    function catalogEntryAt(r) {
+      const f = catalogMeta.forms[r[5]] || ['', ''];
+      return { code: r[0], name: r[1], nameHe: r[2], ingr: r[3], strength: r[4], form: f[0], formHe: f[1], pack: r[6], text: [r[1], r[2], r[3]].join(' ') };
+    }
+
+    async function openCatalogBrowser() {
+      openModal(`
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;">${t(settings.lang, 'catTitle')}</h3>
+          <button class="btn btn-sm btn-secondary" id="cat-close">${t(settings.lang, 'close')}</button>
+        </div>
+        <div class="item-sub" id="cat-hint" style="margin:8px 0;">${t(settings.lang, 'catLoading')}</div>
+        <input type="search" id="cat-q" dir="auto" placeholder="${t(settings.lang, 'catSearch')}" style="margin-bottom:6px;" />
+        <div class="item-sub" id="cat-count" style="margin-bottom:6px;"></div>
+        <div id="cat-results" style="max-height:55vh; overflow:auto;"></div>
+      `);
+      $('cat-close').onclick = closeModal;
+
+      const map = await loadCatalog();
+      if (!$('cat-results')) return; // closed while loading
+      if (!map) { $('cat-hint').textContent = t(settings.lang, 'catError'); return; }
+      $('cat-hint').textContent = tf('catHint', { n: catalogMeta.count.toLocaleString() });
+
+      const rows = [...map.values()];
+      // Text to search: names, active ingredient and strength (barcode digits are matched separately).
+      const hay = rows.map((r) => ' ' + [r[1], r[2], r[3], r[4]].join(' ').toLowerCase());
+      const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const wordTest = (w) => {
+        if (/^\d{6,}$/.test(w)) return (i) => rows[i][0].includes(w);                       // barcode
+        if (/^\d+([.,]\d+)?$/.test(w)) {                                                      // a strength number
+          const re = new RegExp('(^|[^\\d.,])' + escRe(w.replace(',', '.')) + '(?![\\d])');
+          return (i) => re.test(hay[i]);
+        }
+        return (i) => hay[i].includes(w);
+      };
+      const rank = (r, first) => {
+        const ingr = r[3].toLowerCase(); const name = r[1].toLowerCase();
+        if (ingr === first || name === first) return 0;
+        if (ingr.startsWith(first) || name.startsWith(first) || r[2].startsWith(first)) return 1;
+        if ((' ' + ingr).includes(' ' + first) || (' ' + name).includes(' ' + first)) return 2;
+        return 3;
+      };
+      const linked = new Map(barcodesCache.map((b) => [normGtin(b.code), b.itemId]));
+      const LIMIT = 60;
+      const lang = settings.lang;
+
+      const render = () => {
+        const q = $('cat-q').value.trim().toLowerCase();
+        const words = q.split(/\s+/).filter(Boolean);
+        if (!words.length) { $('cat-results').innerHTML = ''; $('cat-count').textContent = ''; return; }
+        const tests = words.map(wordTest);
+        const first = words.find((w) => !/^\d/.test(w)) || '';
+        let all = [];
+        for (let i = 0; i < rows.length; i++) {
+          if (tests.every((tst) => tst(i))) all.push(rows[i]);
+        }
+        const total = all.length;
+        all.sort((a, b) => rank(a, first) - rank(b, first) || a[1].localeCompare(b[1]) || a[6].localeCompare(b[6], undefined, { numeric: true }));
+        const hits = all.slice(0, LIMIT);
+        $('cat-count').textContent = tf('catResults', { n: total }) + (total > LIMIT ? ' · ' + tf('catShowing', { n: LIMIT }) : '');
+        $('cat-results').innerHTML = hits.map((r) => {
+          const e = catalogEntryAt(r);
+          const itemId = linked.get(e.code);
+          const item = itemId != null ? itemsCache.find((x) => x.id === itemId) : null;
+          const title = (lang === 'he' && e.nameHe) ? e.nameHe : e.name;
+          const form = (lang === 'he' && e.formHe) ? e.formHe : e.form;
+          return `
+            <div class="list-item" style="cursor:${item ? 'default' : 'pointer'}; align-items:flex-start;" data-cat="${e.code}">
+              <div style="min-width:0;">
+                <div class="item-title">${escapeHtml(title)}</div>
+                <div class="item-sub" style="direction:ltr; text-align:start;">${escapeHtml([e.ingr, e.strength].filter(Boolean).join(' · '))}</div>
+                <div class="item-sub">${escapeHtml([form, e.pack].filter(Boolean).join(' · '))} · <span style="direction:ltr;">${escapeHtml(e.code)}</span></div>
+              </div>
+              ${item
+                ? `<span class="badge badge-ok" style="white-space:nowrap;">${t(lang, 'catInStock')}: ${escapeHtml(item.drugName)}</span>`
+                : `<span class="btn btn-sm" style="white-space:nowrap;">+</span>`}
+            </div>`;
+        }).join('');
+        $('cat-results').querySelectorAll('[data-cat]').forEach((el) => {
+          if (linked.has(el.dataset.cat)) return;
+          el.onclick = () => {
+            const e = catalogEntryAt(map.get(el.dataset.cat));
+            closeModal();
+            openItemEditor(null, e.code, catalogToItem(e));
+          };
+        });
+      };
+
+      let timer = null;
+      $('cat-q').oninput = () => { clearTimeout(timer); timer = setTimeout(render, 120); };
+      $('cat-q').focus();
+    }
+
     // ---------- Barcode import ----------
     let pendingBcImport = null;
 
@@ -2100,6 +2206,7 @@
 
       $('stock-search').oninput = renderStockList;
       $('btn-add-item').onclick = () => openItemEditor(null);
+      $('btn-open-catalog').onclick = openCatalogBrowser;
 
       $('order-show-all').onchange = renderOrderList;
       $('btn-order-print').onclick = () => window.print();
